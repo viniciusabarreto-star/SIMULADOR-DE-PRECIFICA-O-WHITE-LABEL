@@ -1,0 +1,1558 @@
+<div id="aba-simulador">
+<!-- So aparece na tela (interativa): pdf_simulador.html e um template
+     separado, sem esse botao - nao ha risco nenhum dele aparecer no PDF
+     gerado. -->
+<button type="button" class="btn-voltar-simulador" onclick="navegarAba(8)" title="Voltar para a tela de escolha">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+  Voltar
+</button>
+<div id="alertaSimulador" class="alerta" style="display:none"></div>
+
+<!-- FINANCEIRO -->
+<div class="card-secao financeiro-box">
+  <h3 class="secao-titulo">RESUMO FINANCEIRO</h3>
+  <div class="financeiro-wrapper">
+    <div class="fin-grid">
+      <div class="fin-item"><span>Valor Bruto</span><strong id="sim-res-bruto">R$ 0,00</strong></div>
+      <div class="fin-item"><span>Valor Líquido</span><strong id="sim-res-liquido">R$ 0,00</strong></div>
+      <div class="fin-item"><span>Custo Total</span><strong id="sim-res-custo">R$ 0,00</strong></div>
+      <div class="fin-item"><span>Lucro</span><strong id="sim-res-lucro">R$ 0,00</strong></div>
+      <!-- Rotulo "Margem" (R8): lucro/valorLiquido e margem sobre venda, nao markup. Formula e ids preservados. -->
+      <div class="fin-item markup-destaque"><span>Margem</span><strong id="sim-res-markup">0%</strong></div>
+      <div class="fin-item fator"><span>Fator</span><strong id="sim-res-fator">0,0000</strong></div>
+      <div class="fin-item horas-totais"><span>Horas Totais</span><strong id="sim-res-horas-totais">0</strong></div>
+      <div class="fin-item valor-hora-medio"><span>VH Médio</span><strong id="sim-res-valor-hora-medio">R$ 0,00</strong></div>
+    </div>
+    <!-- Grafico Donut -->
+    <div class="donut-container">
+      <canvas id="sim-donutChart" width="200" height="200"></canvas>
+      <div class="donut-center" id="sim-donutLabel">0%</div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- DADOS GERAIS -->
+<div class="card-secao">
+  <h3 class="secao-titulo">DADOS GERAIS</h3>
+  <div class="form-grid">
+
+    <div class="form-group">
+      <label>Conta (Cód. Cliente) *</label>
+      <input type="text" id="sim-codCliente" placeholder="Código do Cliente" required
+             autocomplete="off" oninput="lookupClienteCodigoSim(this.value)">
+    </div>
+    <div class="form-group autocomplete-wrap">
+      <label>Nome do Cliente *</label>
+      <input type="text" id="sim-nomeCliente" placeholder="Nome do Cliente" required
+             autocomplete="off" oninput="buscaAutocompleteClienteNomeSim(this.value)">
+      <div id="sim-autocompleteListaCliente" class="autocomplete-lista"></div>
+    </div>
+    <div class="form-group">
+      <label>CNPJ do Cliente *</label>
+      <input type="text" id="sim-cnpjCliente" placeholder="00.000.000/0000-00" oninput="mascaraCNPJSim(this)" required>
+    </div>
+    <div class="form-group">
+      <label>Oportunidade *</label>
+      <input type="text" id="sim-oportunidade" class="campo-caixa-digitos" maxlength="6" inputmode="numeric" oninput="mascaraDigitos6Sim(this)" required>
+    </div>
+    <div class="form-group">
+      <label>Proposta *</label>
+      <input type="text" id="sim-proposta" class="campo-caixa-digitos" maxlength="6" inputmode="numeric" oninput="mascaraDigitos6Sim(this)" required>
+    </div>
+    <div class="form-group">
+      <label>Nome do Projeto *</label>
+      <input type="text" id="sim-nomeProjeto" required>
+    </div>
+    <div class="form-group">
+      <label>STAFF *</label>
+      <input type="text" id="sim-staff" required>
+    </div>
+    <div class="form-group">
+      <label>HEAD *</label>
+      <input type="text" id="sim-head" required>
+    </div>
+    <div class="form-group">
+      <label>GPP (Gerente de Projeto) *</label>
+      <input type="text" id="sim-gpp" required>
+    </div>
+    <div class="form-group">
+      <label>Unidade Dona do Projeto *</label>
+      <select id="sim-unidadeDona" required onchange="filtrarCargosPorUnidadeSim()">
+        <option value=""></option>
+      </select>
+    </div>
+     <div class="form-group">
+      <label>Método de Cobrança*</label>
+      <select id="sim-metodoCobranca" required onchange="aplicarMetodoCobrancaSim()">
+        <option value=""></option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Modalidade Do Projeto*</label>
+      <select id="Modalidade Do Projeto" required onchange="aplicarModalidadeProjetoSim()">
+        <option value=""></option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Tipo de Serviço *</label>
+      <select id="sim-tipoServico" required>
+        <option value=""></option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Data Início do Projeto *</label>
+      <input type="date" id="sim-dataInicio" required>
+    </div>
+    <div class="form-group">
+      <label>Data Fim do Projeto</label>
+      <input type="date" id="sim-dataFim">
+    </div>
+    <div class="form-group">
+      <label>Tributação *</label>
+      <select id="sim-tributacao" required onchange="calcularMarkupSim()">
+        <option value=""></option>
+        <option value="Bruto">Bruto</option>
+        <option value="Liquido">Líquido</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Preço de Venda*</label>
+      <input type="text" id="sim-valorVenda" inputmode="decimal" placeholder="R$ 0,00" oninput="mascaraMoedaSim(this); calcularMarkupSim();" required>
+    </div>
+    <!-- Metodo Hora e Material: nesse metodo o Preco de Venda acima vira
+         somente-leitura (soma dos cargos segregados). Este campo (Markup
+         Global do Projeto) NAO e mais usado no calculo - a Margem
+         Especifica (%) de cada linha de recurso e obrigatoria e e sempre a
+         fonte da margem (ver _resolverMargemLinha/_calcularSegregacaoPorCargo
+         em Simulador.js). Mantido escondido e sem uso ativo so por
+         compatibilidade com simulacoes antigas que ainda tem esse valor
+         salvo (ver migracao em getDetalheSimulacao). -->
+    <div class="form-group" id="sim-grupoMarkupGlobal" style="display:none">
+      <label>Markup Global do Projeto (%)</label>
+      <input type="number" id="sim-markupGlobal" min="0" max="99.99" step="0.01" placeholder="Ex: 30" oninput="calcularMarkupSim()">
+    </div>
+    <div class="form-group">
+      <label>Indicar Cidade de Faturamento*</label>
+      <select id="sim-empresaFaturamento" required onchange="atualizarAliquotaSim()">
+        <option value=""></option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Motivo CFP*</label>
+      <select id="sim-regraDeFaturamento" required onchange="toggleMarcosEntregaSim()">
+        <option value=""></option>
+      </select>
+    </div>
+    <div class="form-group full" id="sim-grupoMarcosEntrega" style="display:none">
+      <label>Descrição dos Marcos de Entrega*</label>
+      <textarea id="sim-marcosEntrega" rows="3" placeholder="Ex: 50% na assinatura e 50% na Entrega"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Condição de Pagamento *</label>
+      <select id="sim-Condição de Pagamento" required>
+        <option value=""></option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- CAMPOS ADICIONAIS: campos personalizados criados em Cadastro > Campos
+     do Simulador (ver CamposSimulador.js) - puramente informativos, nunca
+     entram no calculo de preco/custo/margem. So aparece quando existe pelo
+     menos 1 campo custom ativo pro simulador Pontual. -->
+<div class="card-secao" id="sim-camposExtrasCard" style="display:none">
+  <h3 class="secao-titulo">INFORMAÇÕES ADICIONAIS</h3>
+  <div class="form-grid" id="sim-camposExtrasWrap"></div>
+</div>
+
+<!-- TRIBUTACAO INFO -->
+<div class="card-secao tributacao-info" id="sim-tributacaoInfo" style="display:none">
+  <h3 class="secao-titulo">INFORMAÇÕES DE TRIBUTAÇÃO</h3>
+  <div class="trib-grid">
+    <div class="trib-item"><span class="trib-label">Cidade de Faturamento</span><span class="trib-valor" id="sim-trib-empresa">-</span></div>
+    <div class="trib-item"><span class="trib-label">Fator Tributário</span><span class="trib-valor" id="sim-trib-fator">-</span></div>
+  </div>
+</div>
+<!-- RECURSOS DO PROJETO -->
+<div class="card-secao">
+  <h3 class="secao-titulo">RECURSOS DO PROJETO</h3>
+  <div id="sim-recursosLista"></div>
+  <button type="button" class="btn-add-recurso-sim" title="Adicionar Recurso" aria-label="Adicionar Recurso" onclick="adicionarRecursoSim()">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+  <div class="custo-total-box">
+    <span>Custo Total do Projeto:</span>
+    <strong id="sim-custoTotal">R$ 0,00</strong>
+  </div>
+</div>
+
+<!-- SEGREGACAO POR CARGO: so aparece no metodo Hora e Material. Nesse
+     metodo NAO existe VH medio do projeto - o cargo ja e a linha de
+     faturamento (sem cadastro/mapeamento intermediario nenhum) e tem seu
+     proprio VH liquido de venda (ver tile "VH Médio" acima, escondido
+     nesse metodo). -->
+<div class="card-secao" id="sim-tabelaCargosWrap" style="display:none">
+  <h3 class="secao-titulo">SEGREGAÇÃO POR CARGO (Hora e Material)</h3>
+  <div id="sim-cargosErro" class="alerta alerta-erro" style="display:none"></div>
+  <div style="overflow-x:auto">
+    <table class="tabela-dados" id="sim-tabelaCargosResultado">
+      <thead><tr><th>Cargo</th><th>Horas</th><th>VH Líquido</th><th>Valor Total</th></tr></thead>
+      <tbody id="sim-bodyCargosResultado"><tr><td colspan="4" style="text-align:center;color:#999">—</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ACOES -->
+<div class="acoes-bar" style="display:flex;align-items:center;gap:12px;">
+  <button type="button" id="btnSalvarSim" class="btn-save-sim" title="Salvar simulação" aria-label="Salvar simulação" onclick="salvarSimulacao()">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+      <path d="M5 2a1 1 0 0 0-1 1v18.382a.7.7 0 0 0 1.064.6L12 17.8l6.936 4.182A.7.7 0 0 0 20 21.382V3a1 1 0 0 0-1-1H5z"/>
+    </svg>
+  </button>
+  <span id="sim-idGerado" style="font-size:12px;color:#666;"></span>
+</div>
+</div><!-- fim aba-simulador -->
+<script>
+
+// === MARCOS DE ENTREGA: mostra/oculta bloco de texto quando o Motivo CFP e "13" ===
+function toggleMarcosEntregaSim() {
+  var sel = document.getElementById("sim-regraDeFaturamento");
+  var ehMarcoEntrega = sel && sel.value.indexOf("13 - Horas Fechadas") === 0;
+  var g = document.getElementById("sim-grupoMarcosEntrega");
+  if (g) g.style.display = ehMarcoEntrega ? "" : "none";
+  if (!ehMarcoEntrega) {
+    var m = document.getElementById("sim-marcosEntrega");
+    if (m) m.value = "";
+  }
+}
+// === REGRAS DO METODO DE COBRANÇA ===
+// "Preço Fixo" nao usa faturamento por Horas Abertas (motivo CFP "02") -
+// remove essa opcao do dropdown (e limpa a selecao se estiver com ela).
+// Guarda o node removido aqui: uma vez desanexada do DOM, a option some de
+// document.getElementById() (so acha nos anexados), entao a unica forma de
+// restaura-la depois e manter esta referencia direta.
+var _simOpcaoCfp02Removida = null;
+function _filtrarMotivoCfpPorMetodoSim() {
+  var metodo = document.getElementById("sim-metodoCobranca").value;
+  var selCfp = document.getElementById("sim-regraDeFaturamento");
+  if (!selCfp) return;
+
+  if (metodo === "Preço Fixo") {
+    var opcaoCfp02 = document.getElementById("sim-opcaoCfp02");
+    if (opcaoCfp02) {
+      if (selCfp.value === opcaoCfp02.value) selCfp.value = "";
+      _simOpcaoCfp02Removida = opcaoCfp02;
+      selCfp.removeChild(opcaoCfp02);
+    }
+  } else if (_simOpcaoCfp02Removida) {
+    // Restaura na posicao original: logo apos o placeholder vazio (indice 0).
+    selCfp.insertBefore(_simOpcaoCfp02Removida, selCfp.options[1] || null);
+    _simOpcaoCfp02Removida = null;
+  }
+}
+
+// Compara ignorando acento/caixa/espacos nas pontas - as listas dos
+// dropdowns agora sao editaveis pelo Cadastro, entao o texto exato (com ou
+// sem acento, maiusculas etc.) pode variar de quem digitou. Comparacao
+// "===" pura falha em silencio (sem erro nenhum) nesses casos.
+function _normalizarTextoSim(s) {
+  // Sem literal Unicode no regex de proposito (risco de mojibake ao editar
+  // o arquivo) - filtra por faixa de codigo de caractere (0x0300-0x036F =
+  // marcas diacriticas combinantes, o que o normalize('NFD') separa de cada
+  // letra acentuada) em vez de /[̀-ͯ]/g.
+  var semAcento = String(s || '').normalize('NFD').split('').filter(function (ch) {
+    var codigo = ch.charCodeAt(0);
+    return codigo < 0x0300 || codigo > 0x036F;
+  }).join('');
+  return semAcento.trim().toLowerCase();
+}
+
+// Seleciona, num <select>, a option cujo VALOR bate com textoAlvo depois de
+// normalizado - mais tolerante que "select.value = texto" puro, que so
+// funciona com igualdade exata de caracteres e nao avisa nada se falhar.
+function _selecionarOpcaoToleranteSim(selectId, textoAlvo) {
+  var sel = document.getElementById(selectId);
+  if (!sel) return false;
+  var alvoNorm = _normalizarTextoSim(textoAlvo);
+  for (var i = 0; i < sel.options.length; i++) {
+    if (_normalizarTextoSim(sel.options[i].value) === alvoNorm) {
+      sel.value = sel.options[i].value;
+      return true;
+    }
+  }
+  return false;
+}
+
+// "Hora e Material": preenche automaticamente Modalidade do Projeto, Tipo de
+// Servico, Motivo CFP e Condicao de Pagamento. So dispara numa troca feita
+// pelo usuario (onchange) - nao roda ao carregar uma simulacao existente
+// para edicao, pra nao sobrescrever valores ja salvos.
+function _autoPreencherPorMetodoCobrancaSim() {
+  var metodo = document.getElementById("sim-metodoCobranca").value;
+  if (_normalizarTextoSim(metodo) !== _normalizarTextoSim("Hora e Material")) return;
+  _selecionarOpcaoToleranteSim("Modalidade Do Projeto", "Banco de Horas Sem Cronograma");
+  _selecionarOpcaoToleranteSim("sim-tipoServico", "Banco de Horas");
+  _selecionarOpcaoToleranteSim("sim-regraDeFaturamento", "02 - Horas Abertas");
+  _selecionarOpcaoToleranteSim("sim-Condição de Pagamento", "Sob Consumo");
+  toggleMarcosEntregaSim();
+}
+
+function aplicarMetodoCobrancaSim() {
+  _filtrarMotivoCfpPorMetodoSim();
+  _autoPreencherPorMetodoCobrancaSim();
+  _alternarVisibilidadeMetodoSim();
+  calcularMarkupSim();
+}
+
+// Hora e Material: nao existe VH medio do projeto (regra central) - so o
+// que muda aqui e VISIBILIDADE de campos e o modo de exibicao/calculo; os
+// dados de esforco ja lancados (cargo/horas por linha) NUNCA sao limpos ao
+// trocar de metodo (ver calcularMarkupSim/calcularSegregacaoPorCargoSim).
+function _ehHoraEMaterialSim() {
+  var metodo = document.getElementById("sim-metodoCobranca") ? document.getElementById("sim-metodoCobranca").value : "";
+  return _normalizarTextoSim(metodo) === _normalizarTextoSim("Hora e Material");
+}
+
+function _alternarVisibilidadeMetodoSim() {
+  var horaMaterial = _ehHoraEMaterialSim();
+
+  var elValorVenda = document.getElementById("sim-valorVenda");
+  if (elValorVenda) {
+    elValorVenda.readOnly = horaMaterial;
+    elValorVenda.classList.toggle("campo-calc", horaMaterial);
+  }
+  // Markup Global do Projeto nao e mais usado em nenhum metodo (Hora e
+  // Material passou a exigir Margem Especifica por linha) - o grupo fica
+  // sempre escondido, nos dois metodos.
+  var grupoMarkupGlobal = document.getElementById("sim-grupoMarkupGlobal");
+  if (grupoMarkupGlobal) grupoMarkupGlobal.style.display = "none";
+
+  var tileVhMedio = document.querySelector(".valor-hora-medio");
+  if (tileVhMedio) tileVhMedio.style.display = horaMaterial ? "none" : "";
+  var wrapCargos = document.getElementById("sim-tabelaCargosWrap");
+  if (wrapCargos) wrapCargos.style.display = horaMaterial ? "" : "none";
+
+  // Campos que so existem no metodo Hora e Material (margem especifica da
+  // linha, VH de Venda por linha) - em Preco Fixo ficam escondidos e a
+  // logica desse metodo (VH medio no Resumo Financeiro etc.) fica 100%
+  // inalterada, sem passar por nada disso.
+  document.querySelectorAll(".sim-campo-hm").forEach(function (el) {
+    el.style.display = horaMaterial ? "" : "none";
+  });
+}
+
+// "Micro - Serviço" na Modalidade Do Projeto: preenche automaticamente
+// Tipo de Serviço e Motivo CFP. So dispara numa troca feita pelo usuario
+// (onchange) - a Modalidade Do Projeto nao e reaplicada ao carregar uma
+// simulacao existente para edicao, entao nao ha risco de sobrescrever
+// valores ja salvos nesse fluxo.
+function aplicarModalidadeProjetoSim() {
+  var modalidade = document.getElementById("Modalidade Do Projeto").value;
+  if (_normalizarTextoSim(modalidade) !== _normalizarTextoSim("Micro - Serviço")) return;
+  _selecionarOpcaoToleranteSim("sim-tipoServico", "Micro - Serviços");
+  _selecionarOpcaoToleranteSim("sim-regraDeFaturamento", "20 - Horas Fechadas - Faturamento Único");
+  toggleMarcosEntregaSim();
+}
+
+var simDados = {};
+var simRecursoIdx = 0;
+var simChart = null;
+var simIdAtual = "";
+
+function inicializarSimulador() {
+  (function(){ var b=document.getElementById('btnSalvarSim'); if(b) b.classList.remove('is-saved'); })();
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.ok) return;
+      simDados = res;
+      _popularSelectSim("sim-tipoServico", res.listas ? res.listas.tipoVenda : []);
+      _popularSelectSim("sim-unidadeDona", res.unidades);
+      _popularSelectSim("sim-unidadeEntrega", res.unidades);
+      _popularSelectSim("sim-tributacao", res.listas ? res.listas.tributacao : [], { "Liquido": "Líquido" });
+      _popularSelectSimCidades("sim-empresaFaturamento", res.cidades);
+      // Listas editaveis via Cadastro > "Listas do Simulador" (Recursos.js/Simulador.js: getListasSimulador).
+      _popularSelectSim("sim-metodoCobranca", res.listas ? res.listas.metodoCobranca : []);
+      _popularSelectSim("Modalidade Do Projeto", res.listas ? res.listas.modalidadeProjeto : []);
+      _popularSelectSim("sim-Condição de Pagamento", res.listas ? res.listas.condicaoPagamento : []);
+      _popularMotivoCfpSim(res.listas ? res.listas.motivoCFP : []);
+      _aplicarConfigCamposSim(res.camposConfig || []);
+    })
+    .withFailureHandler(function(err) {
+      console.error('Erro ao inicializar simulador:', err);
+    })
+    .getDadosSimulador();
+}
+
+// ── Campos configuráveis (Cadastro > Campos do Simulador) ──────────────
+// Mapa chave -> id do elemento no DOM. Os campos EXISTENTES continuam com
+// HTML/JS hardcoded (auto-preenchimento, mascaras, validacao) - aqui so
+// trocamos o rotulo exibido e escondemos o .form-group quando o admin
+// ocultou o campo (nunca removemos o elemento do DOM, pra nao quebrar
+// nenhuma funcao que ainda referencia o id diretamente).
+var CS_ID_POR_CHAVE_SIM = {
+  codCliente: 'sim-codCliente', nomeCliente: 'sim-nomeCliente', cnpjCliente: 'sim-cnpjCliente',
+  oportunidade: 'sim-oportunidade', proposta: 'sim-proposta', nomeProjeto: 'sim-nomeProjeto',
+  staff: 'sim-staff', head: 'sim-head', gpp: 'sim-gpp', unidadeDona: 'sim-unidadeDona',
+  metodoCobranca: 'sim-metodoCobranca', modalidadeDoProjeto: 'Modalidade Do Projeto',
+  tipoServico: 'sim-tipoServico', dataInicio: 'sim-dataInicio', dataFim: 'sim-dataFim',
+  tributacao: 'sim-tributacao', valorVenda: 'sim-valorVenda', empresaFaturamento: 'sim-empresaFaturamento',
+  regraDeFaturamento: 'sim-regraDeFaturamento', marcosEntrega: 'sim-marcosEntrega',
+  condicaoPagamento: 'sim-Condição de Pagamento'
+};
+
+var CS_CAMPOS_EXTRAS_SIM = []; // definicoes (ehCampoCustom=true) do simulador Pontual, cacheadas pra coletar/popular
+
+function _aplicarConfigCamposSim(camposConfig) {
+  camposConfig.forEach(function (c) {
+    if (c.ehCampoCustom) return;
+    var elId = CS_ID_POR_CHAVE_SIM[c.chave];
+    if (!elId) return;
+    var el = document.getElementById(elId);
+    if (!el) return;
+    var grupo = el.closest('.form-group');
+    var label = grupo ? grupo.querySelector('label') : null;
+    if (label && c.rotulo) {
+      // Preserva o "*" de obrigatorio, se o texto original tinha.
+      var tinhaAsterisco = /\*\s*$/.test(label.textContent);
+      label.textContent = c.rotulo + (tinhaAsterisco ? ' *' : '');
+    }
+    if (grupo && !c.fixo) grupo.style.display = c.ativo ? '' : 'none';
+  });
+  CS_CAMPOS_EXTRAS_SIM = camposConfig.filter(function (c) { return c.ehCampoCustom && c.ativo; });
+  _renderizarCamposExtrasSim();
+}
+
+function _renderizarCamposExtrasSim() {
+  var card = document.getElementById('sim-camposExtrasCard');
+  var wrap = document.getElementById('sim-camposExtrasWrap');
+  if (!card || !wrap) return;
+  if (!CS_CAMPOS_EXTRAS_SIM.length) { card.style.display = 'none'; wrap.innerHTML = ''; return; }
+  card.style.display = '';
+  wrap.innerHTML = CS_CAMPOS_EXTRAS_SIM.map(function (c) {
+    var id = 'sim-extra-' + c.chave;
+    var campo;
+    if (c.tipo === 'Lista') {
+      campo = '<select id="' + id + '"><option value=""></option>' +
+        c.opcoes.map(function (o) { return '<option value="' + o.replace(/"/g, '&quot;') + '">' + o + '</option>'; }).join('') +
+        '</select>';
+    } else if (c.tipo === 'Caixa') {
+      campo = '<label style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="' + id + '" style="width:auto"> ' + (c.rotulo || '') + '</label>';
+    } else if (c.tipo === 'Data') {
+      campo = '<input type="date" id="' + id + '">';
+    } else if (c.tipo === 'Numero') {
+      campo = '<input type="number" id="' + id + '" step="any">';
+    } else {
+      campo = '<input type="text" id="' + id + '">';
+    }
+    // Caixa ja mostra o proprio rotulo dentro do <label> (checkbox), pra nao duplicar.
+    if (c.tipo === 'Caixa') return '<div class="form-group">' + campo + '</div>';
+    return '<div class="form-group"><label>' + c.rotulo + (c.obrigatorio ? ' *' : '') + '</label>' + campo + '</div>';
+  }).join('');
+}
+
+function _coletarCamposExtrasSim() {
+  var out = {};
+  CS_CAMPOS_EXTRAS_SIM.forEach(function (c) {
+    var el = document.getElementById('sim-extra-' + c.chave);
+    if (!el) return;
+    out[c.chave] = (c.tipo === 'Caixa') ? !!el.checked : el.value;
+  });
+  return out;
+}
+
+function _popularCamposExtrasSim(camposExtras) {
+  camposExtras = camposExtras || {};
+  CS_CAMPOS_EXTRAS_SIM.forEach(function (c) {
+    var el = document.getElementById('sim-extra-' + c.chave);
+    if (!el) return;
+    var valor = camposExtras[c.chave];
+    if (c.tipo === 'Caixa') el.checked = !!valor;
+    else el.value = (valor === undefined || valor === null) ? '' : valor;
+  });
+}
+
+// rotulos (opcional): mapa valor->texto de exibicao, pra mostrar um rotulo
+// acentuado (ex.: "Liquido" -> "Líquido") sem mexer no VALOR salvo/comparado
+// em outros lugares do codigo (ex.: dados.tributacao === "Bruto").
+function _popularSelectSim(id, opcoes, rotulos) {
+  var sel = document.getElementById(id);
+  if (!sel || !opcoes) return;
+  sel.innerHTML = "<option value=\"\"></option>";
+  opcoes.forEach(function(op) {
+    if (!op) return;
+    var o = document.createElement("option");
+    o.value = op; o.textContent = (rotulos && rotulos[op]) || op;
+    sel.appendChild(o);
+  });
+}
+// Popula o Motivo CFP como _popularSelectSim, mas marca a option "02 - Horas
+// Abertas" com id="sim-opcaoCfp02" - usado por _filtrarMotivoCfpPorMetodoSim
+// para remover/restaurar essa opcao quando o Metodo de Cobranca e "Preço Fixo".
+function _popularMotivoCfpSim(opcoes) {
+  _popularSelectSim("sim-regraDeFaturamento", opcoes);
+  _simOpcaoCfp02Removida = null; // a option foi recriada do zero - referencia antiga (se houver) fica orfa
+  var sel = document.getElementById("sim-regraDeFaturamento");
+  if (!sel) return;
+  var op02 = Array.prototype.filter.call(sel.options, function(o) { return o.value === "02 - Horas Abertas"; })[0];
+  if (op02) op02.id = "sim-opcaoCfp02";
+}
+function _popularSelectSimCidades(id, cidades) {
+  var sel = document.getElementById(id);
+  if (!sel || !cidades) return;
+  // Keep first empty option
+  while(sel.options.length > 1) sel.remove(1);
+  (Array.isArray(cidades) ? cidades : []).forEach(function(c) {
+    if (!c || !c.cidade) return;
+    var o = document.createElement("option");
+    o.value = c.cidade;
+    o.textContent = c.cidade;
+    o.setAttribute("data-fator", c.fatorTributacao || 1);
+    sel.appendChild(o);
+  });
+}
+
+function atualizarAliquotaSim() {
+  var cidadeEl = document.getElementById("sim-empresaFaturamento");
+  var infoDiv = document.getElementById("sim-tributacaoInfo");
+  if (cidadeEl && cidadeEl.value && simDados) {
+    var selectedOpt = cidadeEl.selectedOptions[0];
+    var fator = selectedOpt ? (parseFloat(selectedOpt.getAttribute("data-fator")) || 1) : 1;
+    // Update tributacao info panel
+    if (infoDiv) {
+      infoDiv.style.display = "";
+      var elEmpresa = document.getElementById("sim-trib-empresa");
+      var elFator = document.getElementById("sim-trib-fator");
+      if (elEmpresa) elEmpresa.textContent = cidadeEl.value;
+      if (elFator) elFator.textContent = fator.toFixed(4);
+    }
+  } else {
+    if (infoDiv) infoDiv.style.display = "none";
+  }
+  calcularMarkupSim();
+}
+
+// Preco Fixo: VH medio diluido de sempre (comportamento intocado). Hora e
+// Material: sem VH medio nenhum - segregacao por Cargo (ver
+// calcularSegregacaoPorCargoSim). O metodo escolhido decide 100% da
+// apresentacao/calculo, nunca uma mistura das duas logicas.
+function calcularMarkupSim() {
+  if (_ehHoraEMaterialSim()) { calcularSegregacaoPorCargoSim(); return; }
+  _calcularModoPrecoFixoSim();
+}
+
+function _calcularModoPrecoFixoSim() {
+  var cidadeEl = document.getElementById("sim-empresaFaturamento");
+  var tributacaoEl = document.getElementById("sim-tributacao");
+  var valorVendaEl = document.getElementById("sim-valorVenda");
+
+  // Get fator from selected cidade
+  var fator = 1;
+  if (cidadeEl && cidadeEl.selectedOptions && cidadeEl.selectedOptions[0]) {
+    var fatorAttr = cidadeEl.selectedOptions[0].getAttribute("data-fator");
+    if (fatorAttr) fator = parseFloat(fatorAttr) || 1;
+  }
+
+  var tributacao = tributacaoEl ? tributacaoEl.value : "";
+  var valorVenda = _valorMoedaParaFloatSim(valorVendaEl ? valorVendaEl.value : "");
+
+  // Calcular Custo Total dos recursos
+  var custo = calcularCustoTotalSim();
+
+  // Calcular Valor Bruto e Liquido conforme tributacao
+  var valorBruto, valorLiquido;
+  if (tributacao === "Bruto") {
+    valorBruto = valorVenda;
+    valorLiquido = valorVenda * fator;
+  } else {
+    // Liquido: valor informado ja e liquido
+    valorLiquido = valorVenda;
+    valorBruto = fator > 0 ? valorVenda / fator : valorVenda;
+  }
+
+  var lucro = valorLiquido - custo;
+  var markup = valorLiquido > 0 ? ((lucro / valorLiquido) * 100) : 0;
+
+  // Calcular Horas Totais e VH Medio (liquido do projeto = Valor Liquido / Horas Totais)
+  var totalHoras = 0;
+  document.querySelectorAll('[id^="sim-hrs-"]').forEach(function(el) {
+    totalHoras += _horasParaFloat(el.value);
+  });
+  var vhMedio = totalHoras > 0 ? valorLiquido / totalHoras : 0;
+
+  // Atualizar display
+  document.getElementById("sim-res-bruto").textContent = fmtMoedaSim(valorBruto);
+  document.getElementById("sim-res-liquido").textContent = fmtMoedaSim(valorLiquido);
+  document.getElementById("sim-res-custo").textContent = fmtMoedaSim(custo);
+  document.getElementById("sim-res-lucro").textContent = fmtMoedaSim(lucro);
+  document.getElementById("sim-res-markup").textContent = markup.toFixed(2) + "%";
+  var fatorPct = ((1 - fator) * 100).toFixed(2);
+  document.getElementById("sim-res-fator").textContent = fator.toFixed(4);
+  document.getElementById("sim-res-horas-totais").textContent = _fmtHorasSim(totalHoras);
+  document.getElementById("sim-res-valor-hora-medio").textContent = fmtMoedaSim(vhMedio);
+
+  atualizarDonutSim(markup);
+}
+
+// ============================================================
+// SEGREGACAO POR CARGO — metodo "Hora e Material" (preview client-side)
+// ============================================================
+// Mesma formula de _calcularSegregacaoPorCargo/_resolverMargemLinha
+// (Simulador.js) - so um PREVIEW antes de salvar; o backend recalcula e e
+// a fonte de verdade no salvamento (nunca confia neste calculo aqui). O
+// cargo ja e a propria linha de faturamento - sem mapeamento pra nenhuma
+// outra entidade (nao ha cadastro de funcao/produto neste sistema).
+function _mapaPorNomeSim(lista, campoNome) {
+  var mapa = {};
+  (lista || []).forEach(function (item) { mapa[_normalizarTextoSim(item[campoNome])] = item; });
+  return mapa;
+}
+
+// Margem de uma linha de recurso: a Margem Especifica da linha e sempre a
+// fonte (obrigatoria no metodo Hora e Material) - sem fallback pro Markup
+// Global do Projeto. Retorna null se a linha nao tiver margem valida, pra
+// calcularSegregacaoPorCargoSim indicar a pendencia no painel de resultado
+// em vez de calcular com um valor de fallback.
+function _resolverMargemLinhaSim(margemLinha) {
+  function pct(v) {
+    if (v === "" || v === null || v === undefined) return null;
+    var n = parseFloat(v);
+    return isNaN(n) ? null : n / 100;
+  }
+  var m = pct(margemLinha);
+  if (m === null || m >= 1) return null;
+  return m;
+}
+
+function _calcularSegregacaoPorCargoClienteSim() {
+  var cargosPorNome = _mapaPorNomeSim(simDados.cargos, "cargo");
+
+  var linhas = [];
+  var erro = null;
+  document.querySelectorAll(".sim-recurso-item").forEach(function (item) {
+    if (erro) return;
+    var idx = item.dataset.idx;
+    var cargoNome = document.getElementById("sim-cargo-" + idx).value;
+    if (!cargoNome) return; // linha ainda sem cargo escolhido - ignora no preview
+    var horas = _horasParaFloat(document.getElementById("sim-hrs-" + idx).value);
+    var margemEl = document.getElementById("sim-margemLinha-" + idx);
+    var margemLinha = margemEl ? margemEl.value : "";
+
+    var cargoInfo = cargosPorNome[_normalizarTextoSim(cargoNome)];
+    if (!cargoInfo) { erro = 'Cargo não cadastrado: "' + cargoNome + '".'; return; }
+
+    var margem = _resolverMargemLinhaSim(margemLinha);
+    if (margem === null) { erro = 'Pendente: informe a Margem Específica (%) do cargo "' + cargoNome + '".'; return; }
+
+    var custoHora = parseFloat(cargoInfo.custoHora) || 0;
+    var custoLinha = horas * custoHora;
+    var precoLinha = custoLinha / (1 - margem);
+    linhas.push({ idx: idx, cargo: cargoNome, horas: horas, precoLinha: precoLinha });
+  });
+
+  if (erro) return { erro: erro, porCargo: [], linhas: linhas };
+
+  var grupos = {}, ordem = [];
+  linhas.forEach(function (l) {
+    var chave = _normalizarTextoSim(l.cargo);
+    if (!grupos[chave]) { grupos[chave] = { cargo: l.cargo, horas: 0, precoBase: 0 }; ordem.push(chave); }
+    grupos[chave].horas += l.horas;
+    grupos[chave].precoBase += l.precoLinha;
+  });
+  var porCargo = ordem.map(function (c) { return grupos[c]; })
+    .filter(function (g) { return g.horas > 0; })
+    .map(function (g) {
+      var horasArred = Math.ceil(g.horas * 2) / 2;
+      var vhLiquido = horasArred > 0 ? g.precoBase / horasArred : 0;
+      return { cargo: g.cargo, horas: horasArred, preco: g.precoBase, vhLiquido: vhLiquido };
+    });
+
+  return { erro: null, porCargo: porCargo, linhas: linhas };
+}
+
+// Atualiza o campo "VH de Venda" de CADA linha de recurso (nao so o
+// agregado por cargo) - VH de venda da linha = preco de venda da linha /
+// horas da linha (mesma margem resolvida por _resolverMargemLinhaSim).
+// Linhas sem cargo escolhido, ou quando o calculo deu erro, ficam com o
+// placeholder padrao.
+function _atualizarVhVendaPorLinhaSim(linhas, temErro) {
+  document.querySelectorAll('[id^="sim-vhVenda-"]').forEach(function (el) {
+    el.value = "R$ 0,00";
+  });
+  if (temErro) return;
+  (linhas || []).forEach(function (l) {
+    var el = document.getElementById("sim-vhVenda-" + l.idx);
+    if (!el) return;
+    var vh = l.horas > 0 ? l.precoLinha / l.horas : 0;
+    el.value = fmtMoedaSim(vh);
+  });
+}
+
+function _renderizarTabelaCargosSim(porCargo) {
+  var tbody = document.getElementById("sim-bodyCargosResultado");
+  if (!tbody) return;
+  if (!porCargo || !porCargo.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#999">Nenhum cargo com horas lançadas.</td></tr>';
+    return;
+  }
+  var totalPreco = 0;
+  tbody.innerHTML = porCargo.map(function (c) {
+    totalPreco += c.preco;
+    return "<tr>" +
+      "<td>" + c.cargo + "</td>" +
+      "<td>" + _fmtHorasSim(c.horas) + "</td>" +
+      "<td>" + fmtMoedaSim(c.vhLiquido) + "</td>" +
+      "<td>" + fmtMoedaSim(c.preco) + "</td>" +
+    "</tr>";
+  }).join("") + '<tr style="font-weight:700;background:#f7fafc"><td colspan="3">TOTAL</td><td>' + fmtMoedaSim(totalPreco) + "</td></tr>";
+}
+
+function calcularSegregacaoPorCargoSim() {
+  var custo = calcularCustoTotalSim();
+  var resultado = _calcularSegregacaoPorCargoClienteSim();
+  var elErro = document.getElementById("sim-cargosErro");
+
+  var valorDigitado = 0;
+  if (resultado.erro) {
+    if (elErro) { elErro.textContent = resultado.erro; elErro.style.display = ""; }
+  } else {
+    if (elErro) elErro.style.display = "none";
+    valorDigitado = resultado.porCargo.reduce(function (s, c) { return s + c.preco; }, 0);
+  }
+
+  var cidadeEl = document.getElementById("sim-empresaFaturamento");
+  var fator = 1;
+  if (cidadeEl && cidadeEl.selectedOptions && cidadeEl.selectedOptions[0]) {
+    var fatorAttr = cidadeEl.selectedOptions[0].getAttribute("data-fator");
+    if (fatorAttr) fator = parseFloat(fatorAttr) || 1;
+  }
+  var tributacaoEl = document.getElementById("sim-tributacao");
+  var bruto, liquido;
+  if (tributacaoEl && tributacaoEl.value === "Bruto") {
+    bruto = valorDigitado; liquido = bruto * fator;
+  } else {
+    liquido = valorDigitado; bruto = fator > 0 ? liquido / fator : liquido;
+  }
+
+  // Preco de Venda vira somente-leitura/computado nesse metodo: soma dos
+  // cargos segregados (bottom-up), nunca digitado pelo usuario.
+  var elValorVenda = document.getElementById("sim-valorVenda");
+  if (elValorVenda) elValorVenda.value = "R$ " + (valorDigitado || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  var lucro = liquido - custo;
+  var markup = liquido > 0 ? ((lucro / liquido) * 100) : 0;
+
+  var totalHoras = 0;
+  document.querySelectorAll('[id^="sim-hrs-"]').forEach(function (el) { totalHoras += _horasParaFloat(el.value); });
+
+  document.getElementById("sim-res-bruto").textContent = fmtMoedaSim(bruto);
+  document.getElementById("sim-res-liquido").textContent = fmtMoedaSim(liquido);
+  document.getElementById("sim-res-custo").textContent = fmtMoedaSim(custo);
+  document.getElementById("sim-res-lucro").textContent = fmtMoedaSim(lucro);
+  document.getElementById("sim-res-markup").textContent = markup.toFixed(2) + "%";
+  document.getElementById("sim-res-fator").textContent = fator.toFixed(4);
+  document.getElementById("sim-res-horas-totais").textContent = _fmtHorasSim(totalHoras);
+  // sim-res-valor-hora-medio fica escondido nesse metodo (tile .valor-hora-medio,
+  // ver _alternarVisibilidadeMetodoSim) - nao ha VH medio pra exibir aqui.
+
+  _renderizarTabelaCargosSim(resultado.erro ? [] : resultado.porCargo);
+  _atualizarVhVendaPorLinhaSim(resultado.linhas, !!resultado.erro);
+  atualizarDonutSim(markup);
+}
+
+function calcularCustoTotalSim() {
+  var total = 0;
+  var items = document.querySelectorAll(".sim-recurso-item");
+  items.forEach(function(item) {
+    var idx = item.dataset.idx;
+    var hrs    = _horasParaFloat(document.getElementById("sim-hrs-"+idx).value);
+    var valorH = parseFloat(document.getElementById("sim-valorH-"+idx).value) || 0;
+    var custo  = hrs * valorH;
+    var custoEl = document.getElementById("sim-custoT-"+idx);
+    if (custoEl) custoEl.value = fmtMoedaSim(custo);
+    total += custo;
+  });
+  var el = document.getElementById("sim-custoTotal");
+  if (el) el.textContent = fmtMoedaSim(total);
+  return total;
+}
+
+function adicionarRecursoSim() {
+  simRecursoIdx++;
+  var idx = simRecursoIdx;
+  var lista = document.getElementById("sim-recursosLista");
+  var div = document.createElement("div");
+  div.className = "sim-recurso-item";
+  div.dataset.idx = idx;
+  div.innerHTML = [
+    "<div class=\"recurso-grid\">",
+    "  <div class=\"form-group campo-sim-cargo\"><label>Cargo</label>",
+    "    <select id=\"sim-cargo-"+idx+"\" onchange=\"preencherCustoHoraSim("+idx+")\" >",
+    "      <option value=\"\">-- Cargo --</option>",
+    "    </select></div>",
+    "  <div class=\"form-group campo-sim-horas\"><label>HORAS</label><input type=\"text\" id=\"sim-hrs-"+idx+"\" value=\"0\" inputmode=\"decimal\" placeholder=\"0\" oninput=\"_filtrarHorasSim(this); calcularMarkupSim();\"></div>",
+    "  <input type=\"hidden\" id=\"sim-valorH-"+idx+"\" value=\"0\">",
+    "  <div class=\"form-group campo-sim-custo\"><label>Custo Total</label><input type=\"text\" id=\"sim-custoT-"+idx+"\" value=\"R$ 0,00\" readonly class=\"campo-calc\"></div>",
+    "  <div class=\"form-group campo-sim-margem sim-campo-hm\" style=\"display:none\"><label>Margem Específica (%) *</label><input type=\"text\" id=\"sim-margemLinha-"+idx+"\" inputmode=\"decimal\" placeholder=\"Ex: 30\" required oninput=\"mascaraPercentualSim(this); calcularMarkupSim();\"></div>",
+    "  <div class=\"form-group campo-sim-vh sim-campo-hm\" style=\"display:none\"><label>VH de Venda</label><input type=\"text\" id=\"sim-vhVenda-"+idx+"\" value=\"R$ 0,00\" readonly class=\"campo-calc\"></div>",
+    "  <div class=\"form-group\"><button type=\"button\" class=\"icone-acao icone-excluir\" title=\"Remover recurso\" aria-label=\"Remover recurso\" onclick=\"removerRecursoSim(this)\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2\"/></svg></button></div>",
+    "</div>"
+  ].join("");
+  lista.appendChild(div);
+  // Popular cargos filtrados pela unidade selecionada
+  var unidade = document.getElementById("sim-unidadeDona") ? document.getElementById("sim-unidadeDona").value : "";
+  var cargos = (simDados && simDados.cargos) ? simDados.cargos : [];
+  var cargosFiltrados = unidade ? cargos.filter(function(c){ return c.unidade === unidade; }) : cargos;
+  var sel = document.getElementById("sim-cargo-"+idx);
+  if (sel && cargosFiltrados.length > 0) {
+    cargosFiltrados.forEach(function(c) {
+      if (!c || !c.cargo) return;
+      var o = document.createElement("option");
+      o.value = c.cargo;
+      o.textContent = c.cargo;
+      o.setAttribute("data-custo", c.custoHora || 0);
+      sel.appendChild(o);
+    });
+  }
+  _alternarVisibilidadeMetodoSim();
+  calcularMarkupSim();
+}
+
+function removerRecursoSim(btn) {
+  btn.closest(".sim-recurso-item").remove();
+  calcularMarkupSim();
+}
+
+
+function filtrarCargosPorUnidadeSim() {
+  var unidade = document.getElementById("sim-unidadeDona") ? document.getElementById("sim-unidadeDona").value : "";
+  var cargos = (simDados && simDados.cargos) ? simDados.cargos : [];
+  var _normU=function(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();};
+  var cargosFiltrados = unidade ? cargos.filter(function(c){ return _normU(c.unidade)===_normU(unidade); }) : cargos;
+  // Reatualizar todos os selects de cargo existentes
+  document.querySelectorAll('[id^="sim-cargo-"]').forEach(function(sel) {
+    var currentVal = sel.value;
+    // Clear options (keep first empty)
+    while(sel.options.length > 1) sel.remove(1);
+    cargosFiltrados.forEach(function(c) {
+      if (!c || !c.cargo) return;
+      var o = document.createElement("option");
+      o.value = c.cargo;
+      o.textContent = c.cargo;
+      o.setAttribute("data-custo", c.custoHora || 0);
+      if (c.cargo === currentVal) o.selected = true;
+      sel.appendChild(o);
+    });
+    // If current value no longer in filtered list, reset valor hora
+    if (currentVal && !cargosFiltrados.find(function(c){ return c.cargo === currentVal; })) {
+      var idx = sel.id.replace("sim-cargo-","");
+      var vhEl = document.getElementById("sim-valorH-"+idx);
+      if(vhEl) vhEl.value = 0;
+    }
+  });
+  calcularMarkupSim();
+}
+
+function preencherCustoHoraSim(idx) {
+  var sel = document.getElementById("sim-cargo-"+idx);
+  if (!sel) return;
+  var selectedOpt = sel.options[sel.selectedIndex];
+  var custo = 0;
+  if (selectedOpt && selectedOpt.getAttribute("data-custo")) {
+    custo = parseFloat(selectedOpt.getAttribute("data-custo")) || 0;
+  } else if (sel.value && simDados && simDados.cargos) {
+    // Fallback: lookup in simDados
+    var cargo = simDados.cargos.find(function(c){ return c.cargo === sel.value; });
+    if (cargo) custo = parseFloat(cargo.custoHora) || 0;
+  }
+  var valorHEl = document.getElementById("sim-valorH-"+idx);
+  if (valorHEl) valorHEl.value = custo;
+  calcularMarkupSim();
+}
+
+function atualizarDonutSim(markup) {
+  var cor = markup < 30 ? "#e53e3e" : markup < 50 ? "#d69e2e" : "#38a169";
+  var pct = Math.min(Math.max(markup, 0), 100);
+  var lbl = document.getElementById("sim-donutLabel");
+  if (lbl) { lbl.textContent = markup.toFixed(1)+"%"; lbl.style.color = cor; }
+  var canvas = document.getElementById("sim-donutChart");
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var cx=100, cy=100, r=80, lw=28;
+  ctx.clearRect(0,0,200,200);
+  // fundo
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,2*Math.PI);
+  ctx.strokeStyle="#e2e8f0"; ctx.lineWidth=lw; ctx.stroke();
+  // valor
+  if (pct>0) {
+    var ang0 = -Math.PI/2;
+    var ang1 = -Math.PI/2 + (2*Math.PI*pct/100);
+    ctx.beginPath();
+    ctx.arc(cx,cy,r,ang0,ang1);
+    ctx.strokeStyle=cor; ctx.lineWidth=lw; ctx.stroke();
+    // Microtextura de autenticacao (apenas amarelo/vermelho, markup<50)
+    if (markup < 50) { _aplicarMicroTexturaCanvas(ctx, cx, cy, r, lw, ang0, ang1); }
+  }
+}
+
+// Microtextura vetorial de autenticacao no Donut (canvas, sem imagens externas).
+// Desenha micro pontos discretos somente na area colorida do anel. Visivel apenas em zoom elevado.
+function _aplicarMicroTexturaCanvas(ctx, cx, cy, r, lw, ang0, ang1) {
+  ctx.save();
+  // Recorta para a faixa anular do donut
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + lw/2, ang0, ang1, false);
+  ctx.arc(cx, cy, r - lw/2, ang1, ang0, true);
+  ctx.closePath();
+  ctx.clip();
+  // Micro pontos vetoriais em grade fina
+  var passo = 4;          // espacamento da grade (px)
+  var raio = 0.45;        // raio do micro ponto (px) - quase imperceptivel
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
+  var x0 = cx - r - lw, x1 = cx + r + lw;
+  var y0 = cy - r - lw, y1 = cy + r + lw;
+  for (var y = y0; y <= y1; y += passo) {
+    var offset = (Math.round((y - y0) / passo) % 2) * (passo/2); // grade alternada
+    for (var x = x0 + offset; x <= x1; x += passo) {
+      ctx.beginPath();
+      ctx.arc(x, y, raio, 0, 2*Math.PI);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// --- SALVAR ---
+// ===== Popup / toast de feedback (verde sucesso, vermelho erro) =====
+function mostrarToastSim(msg, tipo) {
+  try {
+    var t = document.getElementById("sim-toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "sim-toast";
+      document.body.appendChild(t);
+    }
+    if (mostrarToastSim._timer) { clearTimeout(mostrarToastSim._timer); }
+    t.className = "sim-toast sim-toast-" + (tipo || "info");
+    t.innerHTML = msg;
+    // forca reflow para animar
+    void t.offsetWidth;
+    t.classList.add("show");
+    var dur = (tipo === "erro") ? 7000 : 5000;
+    mostrarToastSim._timer = setTimeout(function(){ t.classList.remove("show"); }, dur);
+  } catch (e) { /* fallback */ try { mostrarAlertaSim(msg, tipo); } catch(_){} }
+}
+
+// ===== Botao unico SALVAR: salva -> captura -> PDF -> PMO -> feedback =====
+// Fluxo com PROGRESSO REAL (30% salvar, 20% capturar, 30% PDF, 20% PMO/link).
+// Cada etapa atualiza o anel SVG somente quando efetivamente concluida.
+
+// --- Anel de progresso circular (SVG) ao redor do botao Save ---
+function _ringEl() { return document.getElementById('saveProgressRing'); }
+function _initProgressRing() {
+  var btn = document.getElementById('btnSalvarSim');
+  if (!btn) return null;
+  // garante posicionamento relativo do botao para sobrepor o anel
+  try { if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative'; } catch (e) {}
+  var ring = _ringEl();
+  if (!ring) {
+    var R = 22, C = 2 * Math.PI * R;
+    var wrap = document.createElement('span');
+    wrap.id = 'saveProgressRing';
+    wrap.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:52px;height:52px;pointer-events:none;display:none;z-index:5;';
+    wrap.innerHTML = '<svg width="52" height="52" viewBox="0 0 52 52">' +
+      '<circle cx="26" cy="26" r="' + R + '" fill="none" stroke="rgba(0,0,0,0.12)" stroke-width="4"></circle>' +
+      '<circle id="saveProgressBar" cx="26" cy="26" r="' + R + '" fill="none" stroke="#2e7d32" stroke-width="4" stroke-linecap="round" ' +
+      'stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset .35s ease,stroke .25s ease;"></circle>' +
+      '</svg>';
+    btn.appendChild(wrap);
+    wrap._C = C;
+  }
+  return _ringEl();
+}
+function _setProgress(pct, estado) {
+  var ring = _initProgressRing();
+  if (!ring) return;
+  ring.style.display = 'block';
+  var bar = document.getElementById('saveProgressBar');
+  if (!bar) return;
+  var C = ring._C || (2 * Math.PI * 22);
+  pct = Math.max(0, Math.min(100, pct));
+  bar.setAttribute('stroke-dashoffset', String(C * (1 - pct / 100)));
+  if (estado === 'erro') bar.setAttribute('stroke', '#c62828');
+  else if (estado === 'sucesso') bar.setAttribute('stroke', '#2e7d32');
+  else bar.setAttribute('stroke', '#1565c0');
+}
+function _hideProgress(delayMs) {
+  setTimeout(function () { var r = _ringEl(); if (r) { r.style.display = 'none'; _setProgress(0, 'info'); } }, delayMs || 0);
+}
+function _setBtnSalvarHabilitado(habilitado) {
+  var btn = document.getElementById('btnSalvarSim');
+  if (!btn) return;
+  btn.disabled = !habilitado;
+  btn.style.opacity = habilitado ? '' : '0.6';
+  btn.style.cursor = habilitado ? '' : 'not-allowed';
+}
+
+function salvarSimulacao() {
+  // PASSO 1 -> Clique recebido
+  console.log('[SAVE] PASSO 1 -> Clique recebido');
+  var btn = document.getElementById('btnSalvarSim');
+  // Bloqueia multiplos cliques
+  if (btn && btn.disabled) { console.log('[SAVE] Ignorado: ja em processamento'); return; }
+  try {
+    var dados = coletarDadosSim();
+    if (!dados) { console.warn('[SAVE] coletarDadosSim retornou vazio'); mostrarToastSim('Erro ao salvar a simulação: dados inválidos.', 'erro'); return; }
+    var validacaoHoras = _validarHorasFormularioSim();
+    if (!validacaoHoras.valido) { mostrarToastSim(validacaoHoras.mensagem, 'erro'); return; }
+    var validacaoMargem = _validarMargemLinhaFormularioSim();
+    if (!validacaoMargem.valido) { mostrarToastSim(validacaoMargem.mensagem, 'erro'); return; }
+    if (dados.regraDeFaturamento.indexOf('13 - Horas Fechadas') === 0 && !String(dados.marcosEntrega || '').trim()) {
+      mostrarToastSim('Descreva os Marcos de Entrega.', 'erro'); return;
+    }
+    _setBtnSalvarHabilitado(false);
+    _setProgress(2, 'info');
+    mostrarToastSim('Salvando simulação...', 'info');
+    // PASSO 2 -> Salvamento iniciado
+    console.log('[SAVE] PASSO 2 -> Salvamento iniciado');
+    Servidor.run
+      .withSuccessHandler(function (res) {
+        try {
+          if (res && res.ok) {
+            // PASSO 3 -> Salvamento concluido (Simulacao + PMO status Ativo)
+            console.log('[SAVE] PASSO 3 -> Salvamento concluido', res.idSim);
+            console.log('[SAVE] PASSO 9 -> Envio PMO concluido (status Ativo)');
+            simIdAtual = res.idSim;
+            _setProgress(30, 'info'); // 30% salvar
+            // PASSO 4 -> Captura da simulacao iniciada
+            console.log('[SAVE] PASSO 4 -> Captura da simulacao iniciada');
+            _gerarPdfDaCaptura(function (pdfOk, pdfMsg, link) {
+              try {
+                if (pdfOk) {
+                  // PASSO 10 -> Processo finalizado
+                  console.log('[SAVE] PASSO 7 -> PDF concluido', link);
+                  console.log('[SAVE] PASSO 10 -> Processo finalizado com sucesso');
+                  _setProgress(100, 'sucesso');
+                  (function(){ var b=document.getElementById('btnSalvarSim'); if(b) b.classList.add('is-saved'); })();
+                  try { dispararFogosDeArtificio(); } catch (e) { console.error('[SAVE] Erro ao exibir fogos de artificio:', e); }
+                  var l = link ? (' PDF: ' + link) : '';
+                  mostrarToastSim('Simulação salva com sucesso!' + l, 'sucesso');
+                  _hideProgress(1600);
+                  // PASSO 11 -> Limpeza final: zera o formulario para uma nova simulacao
+                  limparFormularioSim();
+                  console.log('[SAVE] PASSO 11 -> Formulario limpo para nova simulacao');
+                } else {
+                  console.error('[SAVE] Falha na etapa PDF:', pdfMsg);
+                  _setProgress(80, 'erro');
+                  mostrarToastSim('Erro ao salvar a simulação (PDF): ' + (pdfMsg || 'desconhecido'), 'erro');
+                  _hideProgress(2200);
+                }
+              } finally { _setBtnSalvarHabilitado(true); }
+            });
+          } else {
+            console.error('[SAVE] Backend retornou ok=false:', res && res.mensagem);
+            _setProgress(30, 'erro');
+            mostrarToastSim('Erro ao salvar a simulação: ' + (res ? res.mensagem : 'desconhecido'), 'erro');
+            _hideProgress(2200);
+            _setBtnSalvarHabilitado(true);
+          }
+        } catch (e) {
+          console.error('[SAVE] Erro no successHandler:', e);
+          _setProgress(30, 'erro');
+          mostrarToastSim('Erro ao salvar a simulação: ' + (e && e.message), 'erro');
+          _hideProgress(2200);
+          _setBtnSalvarHabilitado(true);
+        }
+      })
+      .withFailureHandler(function (e) {
+        console.error('[SAVE] withFailureHandler (salvarSimulacao):', e);
+        _setProgress(15, 'erro');
+        mostrarToastSim('Erro ao salvar a simulação: ' + (e && e.message), 'erro');
+        _hideProgress(2200);
+        _setBtnSalvarHabilitado(true);
+      })
+      .salvarSimulacao(dados);
+  } catch (e) {
+    // Captura QUALQUER erro sincrono (ex.: campo ausente em coletarDadosSim)
+    console.error('[SAVE] Erro sincrono ao iniciar salvamento:', e);
+    _setProgress(5, 'erro');
+    mostrarToastSim('Erro ao salvar a simulação: ' + (e && e.message ? e.message : e), 'erro');
+    _hideProgress(2200);
+    _setBtnSalvarHabilitado(true);
+  }
+}
+
+// Converte o PDF (base64, vindo de gerarPdfSimulacao) num Blob e dispara o
+// download direto no navegador do usuario, sem depender do link do Drive
+// (pasta "Precificacoes" trancada, so para auditoria).
+function _baixarPdfNoNavegador(base64, nomeArquivo) {
+  try {
+    var bin = atob(base64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var blob = new Blob([bytes], { type: 'application/pdf' });
+    var urlBlob = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = urlBlob;
+    a.download = nomeArquivo || 'Precificação.pdf';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(urlBlob); }, 10000);
+  } catch (e) {
+    console.error('[SAVE] Erro ao baixar PDF no navegador:', e);
+  }
+}
+
+// Captura a tela da simulacao e gera o PDF no backend (template como papel timbrado).
+function _gerarPdfDaCaptura(done) {
+  done = done || function () {};
+  _capturarSimulacao(function (imagemBase64) {
+    try {
+      if (!imagemBase64) {
+        console.error('[SAVE] PASSO 5 -> Captura FALHOU (html2canvas indisponivel ou erro)');
+        done(false, 'Falha ao capturar a tela da simulação.');
+        return;
+      }
+      // PASSO 5 -> Captura concluida
+      console.log('[SAVE] PASSO 5 -> Captura concluida');
+      _setProgress(50, 'info'); // +20% captura
+      // PASSO 6 -> PDF iniciado
+      console.log('[SAVE] PASSO 6 -> PDF iniciado');
+      Servidor.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok) {
+            _setProgress(80, 'info'); // +30% PDF gerado/salvo
+            // PASSO 8 -> Envio PMO/link iniciado/concluido
+            console.log('[SAVE] PASSO 8 -> Link PDF atualizado na planilha');
+            if (res.pdfBase64) _baixarPdfNoNavegador(res.pdfBase64, res.nomeArquivo);
+            done(true, null, res.url || res.linkPdf);
+          } else {
+            done(false, (res && res.mensagem) || 'Falha ao gerar PDF.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          console.error('[SAVE] withFailureHandler (gerarPdfSimulacao):', err);
+          done(false, err && err.message);
+        })
+        .gerarPdfSimulacao(simIdAtual, imagemBase64);
+    } catch (e) {
+      console.error('[SAVE] Erro em _gerarPdfDaCaptura:', e);
+      done(false, e && e.message);
+    }
+  });
+}
+
+// (html2canvas removido: PDF nao usa mais captura de tela da precificacao)
+// NOVO: nao captura mais a tela inteira. Exporta APENAS o grafico Donut
+// (canvas #sim-donutChart) como PNG base64. O restante do PDF e montado
+// como HTML/conteudo estruturado no backend (gerarPdfSimulacao).
+function _capturarSimulacao(callback) {
+  try {
+    var canvas = document.getElementById("sim-donutChart");
+    if (!canvas || !canvas.toDataURL) {
+      console.warn("[SAVE] Donut canvas indisponivel; PDF seguira sem grafico.");
+      callback(null);
+      return;
+    }
+    // Garante que o donut esteja desenhado com o markup atual antes de exportar.
+    try {
+      var mk = (typeof simMarkupAtual !== "undefined") ? simMarkupAtual : null;
+      if (mk === null) {
+        var lbl = document.getElementById("sim-donutLabel");
+        if (lbl) mk = parseFloat(String(lbl.textContent).replace("%", "").replace(",", ".")) || 0;
+      }
+      if (typeof atualizarDonutSim === "function" && mk !== null && !isNaN(mk)) {
+        atualizarDonutSim(mk);
+      }
+    } catch (eRedraw) {}
+    var dataUrl = canvas.toDataURL("image/png");
+    console.log("[DIAG-IMG] Grafico Donut exportado (canvas #sim-donutChart)");
+    callback(dataUrl);
+  } catch (e) {
+    console.error("[SAVE] Erro ao exportar Donut:", e);
+    callback(null);
+  }
+}
+
+function _valSim(id){ var el = document.getElementById(id); if(!el){ console.warn("SAVE elemento ausente: "+id); return ""; } console.log("SAVE campo ok: "+id+" =", el.value); return el.value; }
+
+function _coletarFatorSim() {
+  var cidadeEl = document.getElementById("sim-empresaFaturamento");
+  if (cidadeEl && cidadeEl.selectedOptions && cidadeEl.selectedOptions[0]) {
+    var f = parseFloat(cidadeEl.selectedOptions[0].getAttribute("data-fator"));
+    if (!isNaN(f)) return f;
+  }
+  return null;
+}
+function coletarDadosSim() {
+  var recursos = [];
+  var items = document.querySelectorAll(".sim-recurso-item");
+  items.forEach(function(item) {
+    var idx = item.dataset.idx;
+    var margemEl = document.getElementById("sim-margemLinha-"+idx);
+    recursos.push({
+      cargo:      document.getElementById("sim-cargo-"+idx).value,
+      horas:      _horasParaFloat(document.getElementById("sim-hrs-"+idx).value),
+      valorHora:  document.getElementById("sim-valorH-"+idx).value,
+      margemLinha: (margemEl && margemEl.value !== "") ? margemEl.value : ""
+    });
+  });
+  return {
+    codCliente:         document.getElementById("sim-codCliente").value,
+    nomeCliente:        document.getElementById("sim-nomeCliente").value,
+    cnpjCliente:        document.getElementById("sim-cnpjCliente").value,
+    oportunidade:       document.getElementById("sim-oportunidade").value,
+    proposta:           document.getElementById("sim-proposta").value,
+    nomeProjeto:        document.getElementById("sim-nomeProjeto").value,
+    staff:              document.getElementById("sim-staff").value,
+    head:               document.getElementById("sim-head").value,
+    gpp:                document.getElementById("sim-gpp").value,
+    unidadeDona:        document.getElementById("sim-unidadeDona").value,
+    unidadeEntrega:     _valSim("sim-unidadeEntrega"),
+    modalidadeDoProjeto: document.getElementById("Modalidade Do Projeto").value,
+    regraDeFaturamento: document.getElementById("sim-regraDeFaturamento").value,
+    marcosEntrega:      _valSim("sim-marcosEntrega"),
+    tipoServico:        document.getElementById("sim-tipoServico").value,
+    dataInicio:         document.getElementById("sim-dataInicio").value,
+    dataFim:            document.getElementById("sim-dataFim").value,
+    tributacao:         document.getElementById("sim-tributacao").value,
+    valorVenda:         _valorMoedaParaFloatSim(document.getElementById("sim-valorVenda").value),
+    empresaFaturamento: document.getElementById("sim-empresaFaturamento").value,
+    metodoCobranca:     document.getElementById("sim-metodoCobranca").value,
+    condicaoPagamento:  _valSim("sim-Condição de Pagamento"),
+    custoTotal:         calcularCustoTotalSim(),
+    fator:              _coletarFatorSim(),
+    markupGlobal:       (function(){ var el=document.getElementById("sim-markupGlobal"); return el && el.value!=="" ? el.value : ""; })(),
+    recursos:           recursos,
+    camposExtras:       _coletarCamposExtrasSim()
+  };
+}
+
+// Carrega uma simulacao existente (vinda do Painel de Simulacoes -> Editar) no
+// formulario para edicao. Ao salvar, o backend reconhece o mesmo cliente+projeto
+// e gera automaticamente uma nova versao (v2, v3, ...) do mesmo ID.
+function carregarSimulacaoParaEdicao(sim) {
+  if (!sim) return;
+
+  document.getElementById("sim-recursosLista").innerHTML = "";
+  simRecursoIdx = 0;
+
+  document.getElementById("sim-codCliente").value = sim.codCliente || "";
+  document.getElementById("sim-nomeCliente").value = sim.nomeCliente || sim.cliente || "";
+  document.getElementById("sim-cnpjCliente").value = sim.cnpjCliente || "";
+  document.getElementById("sim-oportunidade").value = sim.oportunidade || "";
+  document.getElementById("sim-proposta").value = sim.proposta || "";
+  document.getElementById("sim-nomeProjeto").value = sim.projeto || "";
+  document.getElementById("sim-staff").value = sim.staff || "";
+  document.getElementById("sim-head").value = sim.head || "";
+  document.getElementById("sim-gpp").value = sim.gpp || "";
+  document.getElementById("sim-unidadeDona").value = sim.unidadeDona || "";
+  filtrarCargosPorUnidadeSim();
+  document.getElementById("Modalidade Do Projeto").value = sim.modalidadeDoProjeto || "";
+  document.getElementById("sim-regraDeFaturamento").value = sim.regraDeFaturamento || "";
+  toggleMarcosEntregaSim();
+  document.getElementById("sim-marcosEntrega").value = sim.marcosEntrega || "";
+  document.getElementById("sim-tipoServico").value = sim.tipoServico || "";
+  document.getElementById("sim-dataInicio").value = _dataParaInputSim(sim.dataInicio);
+  document.getElementById("sim-dataFim").value = _dataParaInputSim(sim.dataFim);
+  document.getElementById("sim-tributacao").value = sim.tributacao || "";
+  var _valorVendaCarregado = sim.tributacao === "Bruto" ? (parseFloat(sim.valorBruto)||0) : (parseFloat(sim.valorLiquido)||0);
+  document.getElementById("sim-valorVenda").value = _valorVendaCarregado ? ("R$ " + _valorVendaCarregado.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2})) : "";
+  document.getElementById("sim-empresaFaturamento").value = sim.empresaFaturamento || "";
+  atualizarAliquotaSim();
+  document.getElementById("sim-metodoCobranca").value = sim.metodoCobranca || "";
+  _filtrarMotivoCfpPorMetodoSim();
+  _alternarVisibilidadeMetodoSim();
+  document.getElementById("sim-regraDeFaturamento").value = sim.regraDeFaturamento || "";
+  var elCond = document.getElementById("sim-Condição de Pagamento");
+  if (elCond) elCond.value = sim.condicaoPagamento || "";
+  var elMarkupGlobal = document.getElementById("sim-markupGlobal");
+  if (elMarkupGlobal) elMarkupGlobal.value = (sim.markupGlobal===""||sim.markupGlobal===undefined||sim.markupGlobal===null) ? "" : sim.markupGlobal;
+
+  (sim.recursos || []).forEach(function(r) {
+    adicionarRecursoSim();
+    var idx = simRecursoIdx;
+    var elCargo = document.getElementById("sim-cargo-"+idx);
+    if (elCargo) elCargo.value = r.cargo || "";
+    document.getElementById("sim-hrs-"+idx).value = _horasParaFloat(r.horas);
+    document.getElementById("sim-valorH-"+idx).value = r.valorHora || 0;
+    var elMargemLinha = document.getElementById("sim-margemLinha-"+idx);
+    if (elMargemLinha) {
+      elMargemLinha.value = (r.margemLinha===""||r.margemLinha===undefined||r.margemLinha===null) ? "" : r.margemLinha;
+      mascaraPercentualSim(elMargemLinha);
+    }
+  });
+
+  calcularMarkupSim();
+
+  var idInfo = document.getElementById("sim-idGerado");
+  if (idInfo) idInfo.textContent = "Editando " + (sim.protocolo || sim.id) + " — uma nova versão será gerada ao salvar.";
+
+  _popularCamposExtrasSim(sim.camposExtras || {});
+
+  mostrarAlertaSim("Simulação " + (sim.protocolo || sim.id) + " carregada para edição. Ajuste os campos e clique em Salvar para gerar uma nova versão.", "info");
+}
+
+function _dataParaInputSim(d) {
+  if (!d) return "";
+  var dt = (d instanceof Date) ? d : new Date(d);
+  if (isNaN(dt.getTime())) return "";
+  var pad = function(n){ return String(n).length<2 ? "0"+n : n; };
+  return dt.getFullYear() + "-" + pad(dt.getMonth()+1) + "-" + pad(dt.getDate());
+}
+
+// ── Cross-fill com o cadastro de Clientes (Código D/Nome/CNPJ) ──
+// Preencher por Código -> busca exata com debounce a cada tecla digitada
+// (nao precisa sair do campo); preencher por Nome -> typeahead (mesmo
+// padrao de buscaAutocompleteFat em tela1_faturamento.html).
+var _simTimeoutAutoCodigo;
+var _simTimeoutAutoCliente;
+var _simSyncClienteEmAndamento = false;
+
+function lookupClienteCodigoSim(valorDigitado) {
+  clearTimeout(_simTimeoutAutoCodigo);
+  var cod = String(valorDigitado != null ? valorDigitado : document.getElementById('sim-codCliente').value).trim();
+  if (!cod || cod.length < 2) return;
+
+  _simTimeoutAutoCodigo = setTimeout(function () {
+    Servidor.run
+      .withSuccessHandler(function (res) {
+        // so preenche se o codigo ainda for o mesmo que o usuario digitou
+        // (evita sobrescrever com uma busca antiga se ele ja apagou/mudou)
+        if (document.getElementById('sim-codCliente').value.trim() !== cod) return;
+        if (res && res.ok && res.encontrado) _aplicarClienteSim(res.dados, /*manterCodigo=*/true);
+        // nao encontrado: nao bloqueia o preenchimento manual (cliente pode
+        // ainda nao estar cadastrado em Clientes)
+      })
+      .withFailureHandler(function (e) { console.error('lookupClienteCodigoSim:', e); })
+      .buscarClientePorCodigo(cod);
+  }, 300);
+}
+
+function buscaAutocompleteClienteNomeSim(termo) {
+  clearTimeout(_simTimeoutAutoCliente);
+  var lista = document.getElementById('sim-autocompleteListaCliente');
+  if (!termo || termo.length < 2) { lista.style.display = 'none'; return; }
+
+  _simTimeoutAutoCliente = setTimeout(function () {
+    Servidor.run
+      .withSuccessHandler(function (res) {
+        lista.innerHTML = '';
+        if (!res || !res.ok || !res.dados.length) { lista.style.display = 'none'; return; }
+        res.dados.forEach(function (item) {
+          var div = document.createElement('div');
+          div.className = 'autocomplete-item';
+          div.innerHTML = '<strong>' + item.codigoCliente + '</strong> — ' + item.razaoSocial;
+          div.onclick = function () { _aplicarClienteSim(item); lista.style.display = 'none'; };
+          lista.appendChild(div);
+        });
+        lista.style.display = 'block';
+      })
+      .withFailureHandler(function (e) { console.error('buscaAutocompleteClienteNomeSim:', e); })
+      .autocompleteClientesPorNome(termo);
+  }, 300);
+}
+
+// Aplica os campos a partir de {codigoCliente, razaoSocial, cnpj}.
+// manterCodigo=true preserva o que o usuário está digitando no campo Código
+// (usado pela busca ao vivo em lookupClienteCodigoSim, que dispara enquanto
+// ele ainda está digitando ali — sobrescrever atrapalharia a digitação).
+// Ao selecionar uma sugestão de Nome, manterCodigo fica de fora (false) e o
+// Código também é preenchido, já que ali é uma escolha definitiva do usuário.
+function _aplicarClienteSim(c, manterCodigo) {
+  if (_simSyncClienteEmAndamento) return;
+  _simSyncClienteEmAndamento = true;
+  try {
+    if (!manterCodigo) document.getElementById('sim-codCliente').value = c.codigoCliente || '';
+    document.getElementById('sim-nomeCliente').value = c.razaoSocial || '';
+    document.getElementById('sim-cnpjCliente').value = c.cnpj || '';
+  } finally {
+    _simSyncClienteEmAndamento = false;
+  }
+}
+
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('#sim-nomeCliente') && !e.target.closest('#sim-autocompleteListaCliente')) {
+    var lista = document.getElementById('sim-autocompleteListaCliente');
+    if (lista) lista.style.display = 'none';
+  }
+});
+
+function mascaraCNPJSim(el) {
+  var v=el.value.replace(/\D/g,"");
+  v=v.replace(/(\d{2})(\d)/,"$1.$2");
+  v=v.replace(/(\d{3})(\d)/,"$1.$2");
+  v=v.replace(/(\d{3})(\d)/,"$1/$2");
+  v=v.replace(/(\d{4})(\d)/,"$1-$2");
+  el.value=v.substring(0,18);
+}
+
+function mascaraDigitos6Sim(el) {
+  el.value = el.value.replace(/\D/g,"").substring(0,6);
+}
+
+// Mascara de moeda (R$) em tempo real: digitos digitados viram centavos,
+// formatados no padrao BR (ex.: "123456" -> "R$ 1.234,56").
+function mascaraMoedaSim(el) {
+  var digitos = el.value.replace(/\D/g,"");
+  if (!digitos) { el.value = ""; return; }
+  var valor = parseInt(digitos, 10) / 100;
+  el.value = "R$ " + valor.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+// Mascara de percentual (ex.: Margem Especifica): digita "10" -> vira
+// "10%" automaticamente. O "%" fica so no VALOR exibido/digitado - quem le
+// o campo depois (_resolverMargemLinhaSim, coletarDadosSim, backend) usa
+// parseFloat, que ja ignora o "%" no final sozinho (mesmo espirito de
+// mascaraMoedaSim, sem precisar de conversao separada).
+function mascaraPercentualSim(el) {
+  var v = el.value.replace(/[^0-9.,]/g, "");
+  var primeiro = v.search(/[.,]/);
+  if (primeiro !== -1) {
+    v = v.slice(0, primeiro + 1) + v.slice(primeiro + 1).replace(/[.,]/g, "");
+  }
+  el.value = v ? (v + "%") : "";
+}
+
+// Converte o valor mascarado ("R$ 1.234,56") de volta para float (1234.56).
+function _valorMoedaParaFloatSim(str) {
+  var digitos = String(str||"").replace(/\D/g,"");
+  if (!digitos) return 0;
+  return parseInt(digitos, 10) / 100;
+}
+
+// Horas quebradas: campo de horas aceita "0,5" (pt-BR) OU "0.5" (US) -
+// troca virgula por ponto antes do parseFloat. Usada em TODO ponto que le
+// o campo de horas (custo, segregacao por cargo, total de horas, envio
+// pro backend). Nunca trunca fracao nenhuma - so normaliza o separador.
+function _horasParaFloat(valor) {
+  var s = String(valor == null ? "" : valor).trim().replace(",", ".");
+  var n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+
+// Restringe o campo de horas (agora type="text", ja que type="number"
+// rejeita virgula na digitacao) a digitos + UM separador decimal (virgula
+// OU ponto) - mesmo espirito de mascaraMoedaSim, so que sem formatar como
+// moeda (aqui e so filtrar o que pode ser digitado).
+function _filtrarHorasSim(el) {
+  var v = el.value.replace(/[^0-9.,]/g, "");
+  var primeiro = v.search(/[.,]/);
+  if (primeiro !== -1) {
+    v = v.slice(0, primeiro + 1) + v.slice(primeiro + 1).replace(/[.,]/g, "");
+  }
+  el.value = v;
+}
+
+// Formata horas para exibicao (pt-BR, ate 2 casas, sem casas decimais
+// forcadas quando o valor e inteiro - "1" em vez de "1,00", mas "0,33"
+// quando ha fracao).
+function _fmtHorasSim(n) {
+  return (parseFloat(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+// Valida o campo de horas de cada linha de recurso ANTES do parseFloat que
+// tolera erro (_horasParaFloat devolve 0 pra entrada invalida, o que
+// esconderia o erro do usuario) - aqui e o valor BRUTO digitado que e
+// checado, pra rejeitar negativo/nao numerico com uma mensagem clara em
+// vez de silenciosamente virar 0. Horas 0 continuam permitidas.
+function _validarHorasFormularioSim() {
+  var valido = true;
+  var mensagem = "";
+  document.querySelectorAll(".sim-recurso-item").forEach(function (item) {
+    if (!valido) return;
+    var idx = item.dataset.idx;
+    var el = document.getElementById("sim-hrs-" + idx);
+    if (!el) return;
+    var raw = String(el.value || "").trim();
+    if (raw === "" || !/^\d+([.,]\d+)?$/.test(raw)) {
+      valido = false;
+      mensagem = "Informe um valor de horas válido (maior ou igual a zero) em todas as linhas de recurso.";
+    }
+  });
+  return { valido: valido, mensagem: mensagem };
+}
+
+// Hora e Material: Margem Especifica (%) e obrigatoria em toda linha de
+// recurso (nao ha mais fallback pro Markup Global do Projeto) - mesma UX de
+// erro de _validarHorasFormularioSim, apontando a linha pendente.
+function _validarMargemLinhaFormularioSim() {
+  if (!_ehHoraEMaterialSim()) return { valido: true, mensagem: "" };
+  var valido = true;
+  var mensagem = "";
+  document.querySelectorAll(".sim-recurso-item").forEach(function (item, pos) {
+    if (!valido) return;
+    var idx = item.dataset.idx;
+    var el = document.getElementById("sim-margemLinha-" + idx);
+    var raw = el ? String(el.value || "").replace("%", "").replace(",", ".").trim() : "";
+    var n = parseFloat(raw);
+    if (raw === "" || isNaN(n) || n < 0 || n > 99.99) {
+      valido = false;
+      var cargoEl = document.getElementById("sim-cargo-" + idx);
+      var cargoNome = cargoEl ? cargoEl.value : "";
+      mensagem = "Informe a Margem Específica (%) na linha " + (pos + 1) + (cargoNome ? ' (cargo "' + cargoNome + '")' : "") + ".";
+    }
+  });
+  return { valido: valido, mensagem: mensagem };
+}
+
+function fmtMoedaSim(v) {
+  return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(v||0);
+}
+
+function mostrarAlertaSim(msg, tipo) {
+  var el=document.getElementById("alertaSimulador");
+  if(!el) return;
+  el.innerHTML=msg;
+  el.className="alerta alerta-"+(tipo||"info");
+  el.style.display="";
+  if(tipo==="sucesso") setTimeout(function(){el.style.display="none";},5000);
+}
+
+// Zera o Simulador de Precificacao inteiro apos o processo de salvamento
+// (salvar -> captura -> PDF -> PMO) terminar com sucesso, deixando o
+// formulario pronto para uma nova simulacao do zero.
+function limparFormularioSim() {
+  var container = document.getElementById("aba-simulador");
+  if (!container) return;
+
+  container.querySelectorAll('input[type="text"], input[type="number"], input[type="date"], input[type="hidden"]').forEach(function(el) {
+    el.value = "";
+  });
+  container.querySelectorAll('input[type="checkbox"]').forEach(function(el) {
+    el.checked = false;
+  });
+  container.querySelectorAll("select").forEach(function(sel) {
+    sel.selectedIndex = 0;
+  });
+
+  document.getElementById("sim-recursosLista").innerHTML = "";
+  simRecursoIdx = 0;
+
+  _filtrarMotivoCfpPorMetodoSim();
+  _alternarVisibilidadeMetodoSim();
+  document.getElementById("sim-marcosEntrega").value = "";
+  toggleMarcosEntregaSim();
+
+  var infoTrib = document.getElementById("sim-tributacaoInfo");
+  if (infoTrib) infoTrib.style.display = "none";
+
+  simIdAtual = "";
+  var idInfo = document.getElementById("sim-idGerado");
+  if (idInfo) idInfo.textContent = "";
+
+  var alerta = document.getElementById("alertaSimulador");
+  if (alerta) alerta.style.display = "none";
+
+  calcularMarkupSim();
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  if(document.getElementById("aba-simulador")) inicializarSimulador();
+});
+</script>

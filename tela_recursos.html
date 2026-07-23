@@ -1,0 +1,1979 @@
+<!-- tela_recursos.html — Cadastro de Cargos, Unidades e Impostos (PMO) -->
+<div class="container" id="rec-container">
+
+  <!-- Sub-abas -->
+  <div class="tabs">
+    <button class="tab-btn ativo" onclick="alternarAbaRec('cargos', this)">Cargos</button>
+    <button class="tab-btn"       onclick="alternarAbaRec('cargosRecorrentes', this)">Cargos Recorrentes</button>
+    <button class="tab-btn"       onclick="alternarAbaRec('unidades', this)">Unidades</button>
+    <button class="tab-btn"       onclick="alternarAbaRec('cidades', this)">Cidades e Fator de Tributação</button>
+    <button class="tab-btn"       onclick="alternarAbaRec('clientes', this)">Clientes</button>
+    <button class="tab-btn"       onclick="alternarAbaRec('listas', this)">Listas do Simulador</button>
+    <button class="tab-btn"       onclick="alternarAbaRec('analistas', this)">Analistas (OCR)</button>
+    <button class="tab-btn"       onclick="alternarAbaRec('acesso', this)">Controle de Acesso</button>
+    <button class="tab-btn"       onclick="alternarAbaRec('camposSimulador', this)">Campos do Simulador</button>
+  </div>
+
+  <div id="alertaRec" class="alerta"></div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA CARGOS
+  ════════════════════════════════════════════════════════ -->
+  <div id="aba-rec-cargos" class="tab-content ativo">
+    <div class="secao">
+      <div class="secao-titulo">Cadastrar / Editar Cargo</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Cargo <span class="obrig">*</span></label>
+          <input type="text" id="recCargo" placeholder="Nome do cargo">
+        </div>
+        <div class="form-group">
+          <label>Unidade <span class="obrig">*</span></label>
+          <select id="recCargoUnidade">
+            <option value="">— Selecione —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Custo / Hora (R$) <span class="obrig">*</span></label>
+          <input type="number" id="recCustoHora" min="0" step="0.01" placeholder="0,00">
+        </div>
+      </div>
+      <input type="hidden" id="recCargoIdx">
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" onclick="limparFormCargo()">Limpar</button>
+        <button type="button" class="btn btn-primary" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="salvarCargo()">Salvar Cargo</button>
+      </div>
+    </div>
+
+    <!-- Seção de Dissídio -->
+    <div class="secao secao-dissidio">
+      <div class="secao-titulo">
+        <span>Aplicar Dissídio (Reajuste Salarial)</span>
+      </div>
+      <p class="dissidio-desc">Cada unidade negocia seu dissídio em um momento e percentual próprios. Por isso, o reajuste é aplicado <strong>de forma independente por unidade</strong> — ajustar uma unidade não afeta o custo/hora das demais.</p>
+
+      <div class="dissidio-senha-row">
+        <div class="form-group">
+          <label>Senha de Autorização <span class="obrig">*</span></label>
+          <input type="password" id="recDissidioSenha" placeholder="Senha de acesso">
+        </div>
+      </div>
+
+      <div id="loadingDissidio" class="loading" style="display:none"><div class="spinner"></div> Carregando unidades...</div>
+      <div id="dissidioUnidadesWrap" class="dissidio-grid"></div>
+    </div>
+
+    <!-- IMPORTAÇÃO EM LOTE -->
+<div class="card" id="cardImportacaoCargos">
+  <div class="secao-titulo">IMPORTAÇÃO EM LOTE DE CARGOS</div>
+  <div class="rec-form-row">
+    <div style="flex:1">
+      <p style="font-size:13px;color:#555;margin:0 0 10px 0;">
+        Importe uma planilha (.xlsx ou .csv) com as colunas: <strong>Cargo</strong>, <strong>Unidade</strong>, <strong>Custo / Hora (R$)</strong>.
+        A primeira linha deve ser o cabeçalho. Linhas com cargo em branco serão ignoradas.
+      </p>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <input type="file" id="recArquivoImport" accept=".xlsx,.xls,.csv" class="arquivo-input-oculto" onchange="_atualizarNomeArquivo('recArquivoImport','recArquivoImportNome')">
+        <button type="button" class="btn-arquivo-icone" title="Escolher arquivo" aria-label="Escolher arquivo" onclick="document.getElementById('recArquivoImport').click()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M12 3.5h6.5L23 8v13a1.5 1.5 0 0 1-1.5 1.5H12A1.5 1.5 0 0 1 10.5 21V5A1.5 1.5 0 0 1 12 3.5z" fill="#E6EAF0" stroke="#9AA5B1" stroke-width="1"/>
+            <path d="M18.5 3.5V8H23" fill="none" stroke="#9AA5B1" stroke-width="1"/>
+            <line x1="13" y1="11.5" x2="20" y2="11.5" stroke="#9AA5B1" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="13" y1="14.3" x2="20" y2="14.3" stroke="#9AA5B1" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="13" y1="17.1" x2="17.5" y2="17.1" stroke="#9AA5B1" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M3 12.5a2 2 0 0 1 2-2h6.2l2.1 2.3H27a2 2 0 0 1 2 2v10.7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#1B5E20"/>
+          </svg>
+          <span class="arquivo-nome-selecionado" id="recArquivoImportNome">Escolher arquivo...</span>
+        </button>
+        <button type="button" class="btn btn-principal" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="importarCargosLote()" id="btnImportarCargos">
+          Importar Cargos
+        </button>
+        <a href="#" onclick="baixarModeloImportacao(event)" style="font-size:12px;color:#1a365d;text-decoration:underline;display:inline-flex;align-items:center;gap:5px;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#1D6F42" stroke-width="1.3" stroke-linejoin="round"/><path d="M14 2v5a1 1 0 0 0 1 1h5" fill="none" stroke="#1D6F42" stroke-width="1.3" stroke-linejoin="round"/><rect x="2.3" y="12.3" width="15.4" height="7.6" rx="1.2" fill="#1D6F42"/><text x="10" y="18.1" font-family="Arial, Helvetica, sans-serif" font-size="5.3" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="0.1">CSV</text></svg>
+          Baixar modelo (.csv)
+        </a>
+      </div>
+    </div>
+  </div>
+  <div id="importProgressoWrap" style="display:none;margin-top:12px;">
+    <div id="importProgressoBar" style="height:6px;background:#e85d04;border-radius:3px;width:0%;transition:width 0.3s;"></div>
+    <div id="importProgressoMsg" style="font-size:12px;color:#555;margin-top:6px;"></div>
+  </div>
+  <div id="importResultadoWrap" style="display:none;margin-top:12px;"></div>
+</div>
+
+<!-- Zona de Risco -->
+    <div class="secao secao-dissidio">
+      <div class="secao-titulo">
+        <span>Excluir Todos os Cargos (Todas as Unidades)</span>
+      </div>
+      <p class="dissidio-desc">Remove <strong>de uma só vez todos os cargos cadastrados de todas as unidades</strong> em TB_CARGOS. Use antes de reimportar/atualizar a tabela completa de cargos. <strong>Esta operação não pode ser desfeita.</strong></p>
+
+      <div class="dissidio-senha-row">
+        <div class="form-group">
+          <label>Digite EXCLUIR para confirmar <span class="obrig">*</span></label>
+          <input type="text" id="recExcluirTodosConfirma" placeholder="EXCLUIR">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" style="border-color:#c0392b;color:#c0392b" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="confirmarExcluirTodosCargos()">Excluir Todos os Cargos</button>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Cargos Cadastrados</div>
+      <div id="loadingCargos" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+      <div id="tabelaCargosWrap" style="overflow-x:auto">
+        <table class="tabela-dados" id="tabelaCargos">
+          <thead>
+            <tr><th>Cargo</th><th>Unidade</th><th>Custo/Hora</th><th style="width:100px">Ações</th></tr>
+          </thead>
+          <tbody id="bodyCargos">
+            <tr><td colspan="4" style="text-align:center;color:#999">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA CARGOS RECORRENTES (cadastro apartado, usado só pelo
+       Simulador de Serviços Recorrentes — valores/hora próprios,
+       diferentes dos Cargos do Simulador de Precificação acima)
+  ════════════════════════════════════════════════════════ -->
+  <div id="aba-rec-cargosRecorrentes" class="tab-content">
+    <div class="secao">
+      <div class="secao-titulo">Cadastrar / Editar Cargo Recorrente</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Cargo <span class="obrig">*</span></label>
+          <input type="text" id="recRecorrenteCargo" placeholder="Nome do cargo">
+        </div>
+        <div class="form-group">
+          <label>Unidade <span class="obrig">*</span></label>
+          <select id="recRecorrenteCargoUnidade">
+            <option value="">— Selecione —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Custo / Hora (R$) <span class="obrig">*</span></label>
+          <input type="number" id="recRecorrenteCustoHora" min="0" step="0.01" placeholder="0,00">
+        </div>
+      </div>
+      <input type="hidden" id="recRecorrenteCargoIdx">
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" onclick="limparFormCargoRecorrente()">Limpar</button>
+        <button type="button" class="btn btn-primary" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="salvarCargoRecorrenteUI()">Salvar Cargo</button>
+      </div>
+    </div>
+
+    <div class="secao secao-dissidio">
+      <div class="secao-titulo">
+        <span>Excluir Todos os Cargos Recorrentes</span>
+      </div>
+      <p class="dissidio-desc">Remove <strong>de uma só vez todos os cargos cadastrados</strong> em TB_CARGOS_RECORRENTE. <strong>Esta operação não pode ser desfeita.</strong></p>
+      <div class="dissidio-senha-row">
+        <div class="form-group">
+          <label>Digite EXCLUIR para confirmar <span class="obrig">*</span></label>
+          <input type="text" id="recRecorrenteExcluirTodosConfirma" placeholder="EXCLUIR">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" style="border-color:#c0392b;color:#c0392b" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="confirmarExcluirTodosCargosRecorrentes()">Excluir Todos os Cargos</button>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Cargos Recorrentes Cadastrados</div>
+      <div id="loadingCargosRecorrentes" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+      <div style="overflow-x:auto">
+        <table class="tabela-dados" id="tabelaCargosRecorrentes">
+          <thead>
+            <tr><th>Cargo</th><th>Unidade</th><th>Custo/Hora</th><th style="width:100px">Ações</th></tr>
+          </thead>
+          <tbody id="bodyCargosRecorrentes">
+            <tr><td colspan="4" style="text-align:center;color:#999">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA UNIDADES
+  ════════════════════════════════════════════════════════ -->
+  <div id="aba-rec-unidades" class="tab-content">
+    <div class="secao">
+      <div class="secao-titulo">Cadastrar / Editar Unidade</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nome da Unidade <span class="obrig">*</span></label>
+          <input type="text" id="recUnidade" placeholder="Nome da unidade organizacional">
+        </div>
+        <div class="form-group">
+          <label>Centro de Custo</label>
+          <input type="text" id="recUnidadeCentroCusto" placeholder="Ex: CC001">
+        </div>
+        <div class="form-group">
+          <label>Ativa?</label>
+          <select id="recUnidadeAtiva">
+            <option value="SIM">Sim</option>
+            <option value="NAO">Não</option>
+          </select>
+        </div>
+      </div>
+      <input type="hidden" id="recUnidadeIdx">
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" onclick="limparFormUnidade()">Limpar</button>
+        <button type="button" class="btn btn-primary" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="salvarUnidade()">Salvar Unidade</button>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Unidades Cadastradas</div>
+      <div id="loadingUnidades" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+      <div id="tabelaUnidadesWrap" style="overflow-x:auto">
+        <table class="tabela-dados" id="tabelaUnidades">
+          <thead>
+            <tr><th>Unidade</th><th>Centro de Custo</th><th>Ativa</th><th style="width:100px">Ações</th></tr>
+          </thead>
+          <tbody id="bodyUnidades">
+            <tr><td colspan="4" style="text-align:center;color:#999">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA IMPOSTOS
+  ════════════════════════════════════════════════════════ -->
+  
+  <!-- CIDADES -->
+  <div id="aba-rec-cidades" class="tab-content">
+    <div class="secao">
+      <div class="secao-titulo">Cadastro de Cidades</div>
+      <p class="dissidio-desc">Cadastre as cidades de faturamento com seu Fator de Tributação. Estes dados são utilizados automaticamente no Simulador de Precificação.</p>
+      <div id="loadingCidades" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+      <div class="form-inline" style="margin-bottom:16px">
+        <input type="hidden" id="cidade-idx">
+        <div class="form-group-inline"><label>Nome da Cidade *</label><input type="text" id="cidade-nome" placeholder="Ex: São Paulo" style="min-width:200px"></div>
+        <div class="form-group-inline"><label>Fator de Tributação *</label><input type="number" id="cidade-fator" placeholder="Ex: 0.9075" step="0.0001" min="0" max="1" style="min-width:120px"></div>
+        <button type="button" class="btn btn-primary" onclick="salvarCidadeRec()">Salvar Cidade</button>
+        <button type="button" class="btn btn-secondary" onclick="limparFormCidade()">Limpar</button>
+      </div>
+      <div id="tabelaCidadesWrap" style="overflow-x:auto">
+        <table class="tabela-dados" id="tabelaCidades">
+          <thead><tr><th>Cidade</th><th>Fator de Tributação</th><th style="width:140px">Ações</th></tr></thead>
+          <tbody id="bodyCidades"><tr><td colspan="3" style="text-align:center;color:#999">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA CLIENTES (cadastro mestre: Código D, Razão Social, CNPJ —
+       fonte única consumida pelo Simulador de Precificação e pela
+       Solicitação de Faturamento)
+  ════════════════════════════════════════════════════════ -->
+  <div id="aba-rec-clientes" class="tab-content">
+    <div class="secao">
+      <div class="secao-titulo">Cadastrar / Editar Cliente</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Código do Cliente ("Código D") <span class="obrig">*</span></label>
+          <input type="text" id="cliCodigo" placeholder="Ex.: CLI-001">
+        </div>
+        <div class="form-group">
+          <label>Razão Social <span class="obrig">*</span></label>
+          <input type="text" id="cliRazaoSocial" placeholder="Razão social do cliente">
+        </div>
+        <div class="form-group">
+          <label>CNPJ</label>
+          <input type="text" id="cliCnpj" placeholder="00.000.000/0000-00" oninput="mascaraCNPJCli(this)">
+        </div>
+      </div>
+      <input type="hidden" id="cliIdx">
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" onclick="limparFormCliente()">Limpar</button>
+        <button type="button" class="btn btn-primary" onclick="salvarClienteUI()">Salvar Cliente</button>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Importação em Lote de Clientes</div>
+      <p style="font-size:13px;color:#555;margin:0 0 10px 0;">
+        Importe um arquivo <strong>.csv</strong> com as colunas: <strong>Código do Cliente</strong>,
+        <strong>Razão Social</strong>, <strong>CNPJ</strong>. A primeira linha deve ser o cabeçalho.
+        Clientes com código já cadastrado são atualizados (upsert).
+      </p>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <input type="file" id="cliArquivoImport" accept=".xlsx,.xls,.csv" class="arquivo-input-oculto" onchange="_atualizarNomeArquivo('cliArquivoImport','cliArquivoImportNome')">
+        <button type="button" class="btn-arquivo-icone" title="Escolher arquivo" aria-label="Escolher arquivo" onclick="document.getElementById('cliArquivoImport').click()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M12 3.5h6.5L23 8v13a1.5 1.5 0 0 1-1.5 1.5H12A1.5 1.5 0 0 1 10.5 21V5A1.5 1.5 0 0 1 12 3.5z" fill="#E6EAF0" stroke="#9AA5B1" stroke-width="1"/>
+            <path d="M18.5 3.5V8H23" fill="none" stroke="#9AA5B1" stroke-width="1"/>
+            <line x1="13" y1="11.5" x2="20" y2="11.5" stroke="#9AA5B1" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="13" y1="14.3" x2="20" y2="14.3" stroke="#9AA5B1" stroke-width="1.1" stroke-linecap="round"/>
+            <line x1="13" y1="17.1" x2="17.5" y2="17.1" stroke="#9AA5B1" stroke-width="1.1" stroke-linecap="round"/>
+            <path d="M3 12.5a2 2 0 0 1 2-2h6.2l2.1 2.3H27a2 2 0 0 1 2 2v10.7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#1B5E20"/>
+          </svg>
+          <span class="arquivo-nome-selecionado" id="cliArquivoImportNome">Escolher arquivo...</span>
+        </button>
+        <button type="button" class="btn btn-primary" onclick="importarClientesLoteUI()" id="btnImportarClientes">
+          Importar Clientes
+        </button>
+        <a href="#" onclick="baixarModeloImportacaoClientes(event)" style="font-size:12px;color:#1a365d;text-decoration:underline;display:inline-flex;align-items:center;gap:5px;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#fff" stroke="#1D6F42" stroke-width="1.3" stroke-linejoin="round"/><path d="M14 2v5a1 1 0 0 0 1 1h5" fill="none" stroke="#1D6F42" stroke-width="1.3" stroke-linejoin="round"/><rect x="2.3" y="12.3" width="15.4" height="7.6" rx="1.2" fill="#1D6F42"/><text x="10" y="18.1" font-family="Arial, Helvetica, sans-serif" font-size="5.3" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="0.1">CSV</text></svg>
+          Baixar modelo (.csv)
+        </a>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Clientes Cadastrados</div>
+      <input type="text" id="cliBusca" placeholder="Buscar por código ou razão social..." oninput="filtrarTabelaClientes()"
+             style="margin-bottom:10px;width:100%;max-width:360px;padding:8px 12px;border:1px solid #cbd5e0;border-radius:6px;font-size:13px;">
+      <div id="loadingClientes" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+      <div style="overflow-x:auto">
+        <table class="tabela-dados" id="tabelaClientes">
+          <thead><tr><th>Código do Cliente</th><th>Razão Social</th><th>CNPJ</th><th style="width:90px">Ações</th></tr></thead>
+          <tbody id="bodyClientes"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA LISTAS DO SIMULADOR (Cadastro Geral)
+  ════════════════════════════════════════════════════════ -->
+  <div id="aba-rec-listas" class="tab-content">
+    <div class="secao">
+      <div class="secao-titulo">Cadastro Geral — Listas do Simulador de Precificação</div>
+      <p style="font-size:13px;color:#555;margin:0 0 14px 0;">
+        Adicione ou remova opções das listas suspensas do bloco "Dados Gerais" do Simulador de Precificação.
+        Opções marcadas como <strong>Protegida</strong> são usadas em automações do formulário e não podem ser excluídas.
+      </p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Lista <span class="obrig">*</span></label>
+          <select id="listaSimCampo" onchange="trocarListaSimCampo()">
+            <option value="metodoCobranca">Método de Cobrança</option>
+            <option value="modalidadeProjeto">Modalidade do Projeto</option>
+            <option value="tipoVenda">Tipo de Serviço</option>
+            <option value="motivoCFP">Motivo CFP</option>
+            <option value="condicaoPagamento">Condição de Pagamento</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nova Opção <span class="obrig">*</span></label>
+          <input type="text" id="listaSimNovoValor" placeholder="Digite a nova opção">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="adicionarOpcaoListaSim()">Adicionar Opção</button>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Opções Cadastradas</div>
+      <div id="loadingListasSim" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+      <div style="overflow-x:auto">
+        <table class="tabela-dados" id="tabelaListasSim">
+          <thead><tr><th>Opção</th><th style="width:100px">Ações</th></tr></thead>
+          <tbody id="bodyListasSim">
+            <tr><td colspan="2" style="text-align:center;color:#999">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA ANALISTAS (usada só pelo seletor "Analista" do Painel
+       de Simulações — verificação por OCR)
+  ════════════════════════════════════════════════════════ -->
+  <div id="aba-rec-analistas" class="tab-content">
+    <div class="secao">
+      <div class="secao-titulo">Cadastrar / Editar Analista</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nome <span class="obrig">*</span></label>
+          <input type="text" id="admNome" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="admEmail" placeholder="nome@empresa.com.br">
+        </div>
+      </div>
+      <input type="hidden" id="admIdxOriginal">
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" onclick="limparFormUsuarioAdmin()">Limpar</button>
+        <button type="button" class="btn btn-primary" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="salvarUsuarioAdmin()">Salvar Analista</button>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Analistas Cadastrados</div>
+      <div id="loadingUsuariosAdmin" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+      <div style="overflow-x:auto">
+        <table class="tabela-dados" id="tabelaUsuariosAdmin">
+          <thead><tr><th>Nome</th><th>E-mail</th><th style="width:140px">Ações</th></tr></thead>
+          <tbody id="bodyUsuariosAdmin"><tr><td colspan="3" style="text-align:center;color:#999">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA CONTROLE DE ACESSO (link Administrador x link Aberto)
+  ════════════════════════════════════════════════════════ -->
+  <div id="aba-rec-acesso" class="tab-content">
+    <div class="secao">
+      <div class="secao-titulo">Controle de Acesso — Administradores</div>
+      <p style="font-size:13px;color:#555;margin:0 0 14px 0;">
+        Este projeto não tem tela de login. Quem estiver na lista de <strong>e-mails administradores</strong>
+        abaixo tem acesso completo: menu Cadastro + vê todas as precificações no Painel. Quem não estiver
+        na lista só vê o Simulador e o Painel — e no Painel, só as próprias precificações.
+      </p>
+      <p style="font-size:12px;color:#888;margin:0 0 14px 0;">
+        Importante: o Apps Script não tem opção de "Quem tem acesso" restrita a pessoas específicas nas
+        implantações de Web App (só "Só eu" / "Qualquer pessoa da organização" / "Qualquer pessoa") — por
+        isso quem decide quem é administrador é <strong>esta lista de e-mails</strong>, não a URL do link.
+      </p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>E-mail do Administrador <span class="obrig">*</span></label>
+          <input type="email" id="acessoNovoEmail" placeholder="nome@empresa.com.br">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="adicionarAdministradorUI()">Adicionar Administrador</button>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Administradores Cadastrados</div>
+      <div id="acessoStatusAtual" style="font-size:13px;margin-bottom:14px;padding:10px 14px;background:#f5f6f8;border-radius:8px;color:#333">Carregando status...</div>
+      <div style="overflow-x:auto">
+        <table class="tabela-dados" id="tabelaAdmins">
+          <thead><tr><th>E-mail</th><th style="width:100px">Ações</th></tr></thead>
+          <tbody id="bodyAdmins">
+            <tr><td colspan="2" style="text-align:center;color:#999">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Atalho: registrar este link como Administrador</div>
+      <p style="font-size:13px;color:#555;margin:0 0 14px 0;">
+        Complementar à lista de e-mails acima (não obrigatório). Só faz sentido se você mantiver
+        <strong>duas implantações</strong> (Deploy &gt; Gerenciar implantações): registra a URL da
+        implantação atual como um atalho extra de acesso administrador.
+        <strong style="color:#b7791f">Com um único link em uso, não ative isso</strong> — a URL fica
+        igual para todo mundo, então esse atalho daria acesso de administrador a qualquer pessoa que
+        usar o link, mesmo fora da lista de e-mails acima.
+      </p>
+      <div id="acessoAtalhoStatus" style="font-size:13px;margin-bottom:10px;color:#555"></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-outline" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="confirmarRegistrarLinkAdmin()">Registrar Este Link como Administrador</button>
+        <button type="button" class="btn btn-outline" data-perm="CADASTRO" data-perm-nivel="ALTERAR" onclick="confirmarRemoverLinkAdmin()">Remover Atalho de Link Administrador</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ABA CAMPOS DO SIMULADOR (rótulos, ocultar campos, criar
+       campos personalizados no bloco "Dados Gerais" dos dois
+       simuladores)
+  ════════════════════════════════════════════════════════ -->
+  <div id="aba-rec-camposSimulador" class="tab-content">
+    <div class="secao">
+      <div class="secao-titulo">Campos do Simulador</div>
+      <p style="font-size:13px;color:#555;margin:0 0 14px 0;">
+        Controla os campos do bloco "Dados Gerais" dos dois simuladores. Todo campo pode ter o
+        <strong>rótulo</strong> renomeado. Campos marcados como <strong>Fixo</strong> alimentam o cálculo
+        de preço/margem e não podem ser ocultados — só o rótulo é editável. Os demais campos existentes
+        podem ser ocultados (somem do formulário e do PDF, sem apagar nada). Campos novos, criados abaixo,
+        são puramente informativos — nunca entram no cálculo — e podem ser ocultados ou excluídos de
+        verdade.
+      </p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Simulador</label>
+          <select id="csSimuladorAtivo" onchange="carregarCamposSimulador()">
+            <option value="Pontual">Simulador de Precificação (Pontual)</option>
+            <option value="Recorrente">Simulador de Serviços Recorrentes</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Campos Existentes</div>
+      <div id="loadingCamposSimulador" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+      <div style="overflow-x:auto;max-width:100%">
+        <table class="tabela-dados" id="tabelaCamposSimulador" style="min-width:640px">
+          <thead><tr><th style="min-width:220px">Rótulo</th><th style="width:90px">Tipo</th><th style="width:100px">Obrigatório</th><th style="width:130px;white-space:nowrap">Ações</th></tr></thead>
+          <tbody id="bodyCamposSimulador"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div class="secao-titulo">Novo Campo Personalizado</div>
+      <p style="font-size:13px;color:#555;margin:0 0 10px 0;">
+        Aparece no formulário e no PDF do simulador selecionado acima, mas nunca entra no cálculo de
+        preço, custo ou margem — é só informativo.
+      </p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Rótulo <span class="obrig">*</span></label>
+          <input type="text" id="csNovoRotulo" placeholder="Ex.: Origem do Lead">
+        </div>
+        <div class="form-group">
+          <label>Tipo <span class="obrig">*</span></label>
+          <select id="csNovoTipo" onchange="_csAlternarOpcoesNovoTipo()">
+            <option value="Texto">Texto</option>
+            <option value="Numero">Número</option>
+            <option value="Data">Data</option>
+            <option value="Lista">Lista (opções pré-definidas)</option>
+            <option value="Caixa">Caixa de seleção (Sim/Não)</option>
+          </select>
+        </div>
+        <div class="form-group" id="csNovoOpcoesWrap" style="display:none">
+          <label>Opções (uma por linha) <span class="obrig">*</span></label>
+          <textarea id="csNovoOpcoes" rows="3" placeholder="Opção 1&#10;Opção 2&#10;Opção 3"></textarea>
+        </div>
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;margin-top:22px">
+            <input type="checkbox" id="csNovoObrigatorio" style="width:auto"> Obrigatório
+          </label>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" onclick="criarCampoSimuladorUI()">Criar Campo</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+.tab-content { display: none; }
+.tab-content.ativo { display: block; }
+.tabela-dados { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabela-dados th { background: #1B5E20; color: #fff; padding: 8px 10px; text-align: left; }
+.tabela-dados td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.tabela-dados tr:hover td { background: #E8F5E9; }
+.badge-sim { background: #e8f5e9; color: #2e7d32; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.badge-nao { background: #fce4ec; color: #c62828; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.secao-dissidio { background: #fff8f0; border: 1px solid #FFD0A0; }
+.dissidio-desc { color: #555; font-size: 13px; margin: 0 0 14px 0; line-height: 1.5; }
+.dissidio-senha-row { max-width: 280px; margin-bottom: 18px; }
+.btn-dissidio { background: #2e7d32; color: #fff; border: none; padding: 7px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; white-space: nowrap; transition: background .15s; }
+.btn-dissidio:hover { background: #bf360c; }
+.btn-dissidio:disabled { background: #ddd; color: #999; cursor: not-allowed; }
+.input-aliquota { width: 80px; padding: 4px 6px; border: 1px solid #ddd; border-radius: 4px; text-align: right; }
+
+/* Grade de cards de dissídio por unidade */
+.dissidio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.dissidio-card {
+  background: #fff; border: 1px solid #f0e0d0; border-left: 4px solid var(--dc, #1B5E20);
+  border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+.dissidio-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.09); transform: translateY(-2px); }
+.dissidio-card.disabled { opacity: .55; }
+.dissidio-card.disabled:hover { box-shadow: 0 1px 3px rgba(0,0,0,0.05); transform: none; }
+.dissidio-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.dissidio-unidade-nome { font-weight: 700; font-size: 14px; color: #1a365d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dissidio-badge { flex-shrink: 0; background: #E8F5E9; color: #2e7d32; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 10px; }
+.dissidio-info { font-size: 12px; color: #808080; margin-bottom: 12px; }
+.dissidio-actions { display: flex; gap: 8px; }
+.dissidio-pct-input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; text-align: right; }
+.dissidio-pct-input:focus { outline: none; border-color: #1B5E20; box-shadow: 0 0 0 2px rgba(27,94,32,0.15); }
+.dissidio-empty { grid-column: 1 / -1; text-align: center; color: #999; padding: 24px; font-size: 13px; }
+
+/* Remove setas/spinner dos inputs numéricos */
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+</style>
+
+<script>
+// ── Estado ──────────────────────────────────────────────────
+var _unidadesCache = [];
+var _camposSimuladorCache = [];
+
+// ── Inicialização ────────────────────────────────────────────
+document.addEventListener('telaAtivada', function(e) {
+  if (e.detail && e.detail.tela === 4) iniciarRec();
+});
+
+function iniciarRec() {
+  carregarUnidadesSelect();
+  carregarCargos();
+  carregarUnidadesSelectRecorrente();
+  carregarCargosRecorrentes();
+  carregarUnidades();
+  carregarCidades();
+  carregarDissidioUnidades();
+  carregarClientes();
+  carregarListasSimulador();
+  carregarUsuariosAdmin();
+  carregarStatusAcesso();
+  carregarCamposSimulador();
+}
+
+// ══════════════════════════════════════════════════════════════
+// ANALISTAS (seletor "Analista" do Painel de Simulações — OCR)
+// ══════════════════════════════════════════════════════════════
+var _admUsuarios = [];
+
+function carregarUsuariosAdmin() {
+  document.getElementById('loadingUsuariosAdmin').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      document.getElementById('loadingUsuariosAdmin').style.display = 'none';
+      if (!res || !res.ok) { mostrarAlertaRec('Erro ao listar analistas: ' + ((res && res.mensagem) || ''), 'erro'); return; }
+      _admUsuarios = res.dados;
+      _admRenderTabela();
+    })
+    .withFailureHandler(function (e) {
+      document.getElementById('loadingUsuariosAdmin').style.display = 'none';
+      mostrarAlertaRec('Erro ao listar analistas: ' + e.message, 'erro');
+    })
+    .getUsuariosSimples();
+}
+
+function _admRenderTabela() {
+  var tbody = document.getElementById('bodyUsuariosAdmin');
+  if (!_admUsuarios.length) {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#999">Nenhum analista cadastrado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = _admUsuarios.map(function (u) {
+    return '<tr>' +
+      '<td>' + u.nome + '</td>' +
+      '<td>' + u.email + '</td>' +
+      '<td>' +
+        '<button type="button" class="icone-acao icone-editar" title="Editar" aria-label="Editar" onclick="editarUsuarioAdmin(' + u.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>' +
+        '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="excluirUsuarioAdminUI(' + u.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function editarUsuarioAdmin(idx) {
+  var u = _admUsuarios.filter(function (x) { return x.idx === idx; })[0];
+  if (!u) return;
+  document.getElementById('admIdxOriginal').value = u.idx;
+  document.getElementById('admNome').value = u.nome;
+  document.getElementById('admEmail').value = u.email;
+}
+
+function limparFormUsuarioAdmin() {
+  document.getElementById('admIdxOriginal').value = '';
+  document.getElementById('admNome').value = '';
+  document.getElementById('admEmail').value = '';
+}
+
+function salvarUsuarioAdmin() {
+  var dados = {
+    idx: document.getElementById('admIdxOriginal').value,
+    nome: document.getElementById('admNome').value.trim(),
+    email: document.getElementById('admEmail').value.trim()
+  };
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) { limparFormUsuarioAdmin(); carregarUsuariosAdmin(); }
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro: ' + e.message, 'erro'); })
+    .salvarUsuarioSimples(dados);
+}
+
+function excluirUsuarioAdminUI(idx) {
+  if (!confirm('Excluir este analista?')) return;
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarUsuariosAdmin();
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro: ' + e.message, 'erro'); })
+    .excluirUsuarioSimples(idx);
+}
+
+// ══════════════════════════════════════════════════════════════
+// CONTROLE DE ACESSO (lista de e-mails administradores)
+// ══════════════════════════════════════════════════════════════
+function carregarStatusAcesso() {
+  var el = document.getElementById('acessoStatusAtual');
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      if (!res || !res.ok) { el.textContent = 'Erro ao verificar status de acesso.'; return; }
+      el.innerHTML = 'Você está acessando como <strong>' + (res.meuEmail || '(sem e-mail)') + '</strong> — ' +
+        (res.linkAtualEhAdmin ? '<strong style="color:#2f855a">administrador</strong>.' : 'acesso comum.');
+      var elAtalho = document.getElementById('acessoAtalhoStatus');
+      if (elAtalho) {
+        elAtalho.innerHTML = res.linkAdminAtalhoAtivo
+          ? '<strong style="color:#b7791f">⚠ Atalho ativo</strong> — algum link está registrado como Administrador e dá acesso completo pra quem usar esse link, mesmo sem estar na lista de e-mails.'
+          : 'Atalho inativo — acesso ao Cadastro depende só da lista de e-mails acima.';
+      }
+      var tbody = document.getElementById('bodyAdmins');
+      if (!res.admins || !res.admins.length) {
+        tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;color:#999">Nenhum administrador cadastrado ainda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.admins.map(function (email) {
+        return '<tr><td>' + email + '</td><td>' +
+          '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="excluirAdministradorUI(' + JSON.stringify(email).replace(/"/g, '&quot;') + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' +
+          '</td></tr>';
+      }).join('');
+    })
+    .withFailureHandler(function (e) { el.textContent = 'Erro ao verificar status de acesso: ' + e.message; })
+    .getConfiguracaoAcesso();
+}
+
+function adicionarAdministradorUI() {
+  var el = document.getElementById('acessoNovoEmail');
+  var email = el.value.trim();
+  if (!email) { mostrarAlertaRec('Informe um e-mail.', 'erro'); return; }
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) { el.value = ''; carregarStatusAcesso(); }
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro ao adicionar administrador: ' + e.message, 'erro'); })
+    .adicionarAdministrador(email);
+}
+
+function excluirAdministradorUI(email) {
+  if (!confirm('Remover "' + email + '" da lista de administradores?')) return;
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarStatusAcesso();
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro ao remover administrador: ' + e.message, 'erro'); })
+    .excluirAdministrador(email);
+}
+
+function confirmarRegistrarLinkAdmin() {
+  if (!confirm('Registrar O LINK QUE VOCÊ ESTÁ USANDO AGORA como o link Administrador (acesso completo)? Só faça isso a partir do link que você quer que seja o restrito.')) return;
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarStatusAcesso();
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro: ' + e.message, 'erro'); })
+    .configurarLinkAdministrador();
+}
+
+function confirmarRemoverLinkAdmin() {
+  if (!confirm('Remover o atalho de link Administrador? O acesso ao Cadastro volta a depender só da lista de e-mails.')) return;
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarStatusAcesso();
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro: ' + e.message, 'erro'); })
+    .removerLinkAdministrador();
+}
+
+// ══════════════════════════════════════════════════════════════
+// LISTAS DO SIMULADOR (Cadastro Geral)
+// ══════════════════════════════════════════════════════════════
+var _listasSimCache = {};
+var _listasSimProtegidos = {};
+
+function carregarListasSimulador() {
+  document.getElementById('loadingListasSim').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      document.getElementById('loadingListasSim').style.display = 'none';
+      if (!res.ok) { mostrarAlertaRec('Erro ao carregar listas: ' + res.mensagem, 'erro'); return; }
+      _listasSimCache = res.dados || {};
+      _listasSimProtegidos = res.protegidos || {};
+      renderizarTabelaListaSimAtual();
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('loadingListasSim').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar listas: ' + e.message, 'erro');
+    })
+    .getListasEditaveisSimulador();
+}
+
+function trocarListaSimCampo() {
+  renderizarTabelaListaSimAtual();
+}
+
+function _opcaoListaSimEhProtegida(campo, valor) {
+  var protegidos = _listasSimProtegidos[campo] || [];
+  if (protegidos.indexOf(valor) !== -1) return true;
+  return campo === 'motivoCFP' && String(valor).indexOf('13 - Horas Fechadas') === 0;
+}
+
+function renderizarTabelaListaSimAtual() {
+  var campo = document.getElementById('listaSimCampo').value;
+  var lista = _listasSimCache[campo] || [];
+  var tbody = document.getElementById('bodyListasSim');
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;color:#999">Nenhuma opção cadastrada.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(function(valor) {
+    var acao = _opcaoListaSimEhProtegida(campo, valor)
+      ? '<span title="Usada em automações do Simulador — não pode ser excluída" style="color:#999;font-size:12px">Protegida</span>'
+      : '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="confirmarExcluirOpcaoListaSim(' +
+        JSON.stringify(campo).replace(/"/g, '&quot;') + ',' + JSON.stringify(valor).replace(/"/g, '&quot;') +
+        ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>';
+    return '<tr><td>' + valor + '</td><td>' + acao + '</td></tr>';
+  }).join('');
+}
+
+function adicionarOpcaoListaSim() {
+  var campo = document.getElementById('listaSimCampo').value;
+  var valorEl = document.getElementById('listaSimNovoValor');
+  var valor = valorEl.value.trim();
+  if (!valor) { mostrarAlertaRec('Informe o texto da nova opção.', 'erro'); return; }
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) { valorEl.value = ''; carregarListasSimulador(); }
+    })
+    .withFailureHandler(function(e) { mostrarAlertaRec('Erro ao adicionar opção: ' + e.message, 'erro'); })
+    .adicionarOpcaoListaSimulador(campo, valor);
+}
+
+function confirmarExcluirOpcaoListaSim(campo, valor) {
+  if (!confirm('Excluir a opção "' + valor + '"?')) return;
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarListasSimulador();
+    })
+    .withFailureHandler(function(e) { mostrarAlertaRec('Erro ao excluir opção: ' + e.message, 'erro'); })
+    .excluirOpcaoListaSimulador(campo, valor);
+}
+
+// ══════════════════════════════════════════════════════════════
+// CAMPOS DO SIMULADOR (rótulos, ocultar/reexibir, campos personalizados)
+// ══════════════════════════════════════════════════════════════
+
+function _csEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); }
+
+function _csCampoPorIdx(idx) {
+  return _camposSimuladorCache.filter(function (c) { return c.idx === idx; })[0];
+}
+
+function _csIconeOlhoAberto() {
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+function _csIconeOlhoFechado() {
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-6.06M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+}
+
+// Campos existentes cuja automacao (auto-preenchimento/validacao) fica sem
+// efeito se forem ocultados - nao bloqueia, so avisa antes de confirmar.
+function _csAvisoOcultar(chave) {
+  var avisos = {
+    codCliente: 'Ocultar este campo pode impedir o salvamento de novas simulações do Pontual (é obrigatório) e desativa a exigência automática de Nº Conta Hanna no Recorrente para o cliente D0003U. Continuar?',
+    regraDeFaturamento: 'Este campo ("Motivo CFP") controla a exibição automática de "Descrição dos Marcos de Entrega". Ocultá-lo pode deixar essa automação sem efeito. Continuar?',
+    modalidadeDoProjeto: 'Este campo tem preenchimento automático amarrado ao valor "Micro - Serviço" (preenche Tipo de Serviço e Motivo CFP sozinho). Ocultá-lo pode deixar essa automação sem efeito. Continuar?'
+  };
+  return avisos[chave] || null;
+}
+
+var _CS_TIPO_LABEL = { Texto: 'Texto', Numero: 'Número', Data: 'Data', Lista: 'Lista', Caixa: 'Caixa' };
+
+function carregarCamposSimulador() {
+  var simulador = document.getElementById('csSimuladorAtivo').value;
+  document.getElementById('loadingCamposSimulador').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      document.getElementById('loadingCamposSimulador').style.display = 'none';
+      _camposSimuladorCache = (res && res.ok) ? res.dados : [];
+      if (!res || !res.ok) mostrarAlertaRec('Erro ao carregar campos: ' + (res && res.mensagem), 'erro');
+      _renderTabelaCamposSimulador(_camposSimuladorCache);
+    })
+    .withFailureHandler(function (e) {
+      document.getElementById('loadingCamposSimulador').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar campos: ' + e.message, 'erro');
+    })
+    .getCamposSimulador(simulador);
+}
+
+function _renderTabelaCamposSimulador(lista) {
+  var tbody = document.getElementById('bodyCamposSimulador');
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#999">Nenhum campo cadastrado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(function (c) {
+    var rotuloInput = '<input type="text" value="' + _csEsc(c.rotulo) + '" id="csRotulo-' + c.idx + '" style="width:100%;min-width:160px;padding:6px 8px;border:1px solid #cbd5e0;border-radius:4px;font-size:13px;">';
+    var obrigCheckbox = '<input type="checkbox" id="csObrig-' + c.idx + '" ' + (c.obrigatorio ? 'checked' : '') + ' ' + (c.fixo ? 'disabled' : '') + '>';
+    var tipoLabel = _CS_TIPO_LABEL[c.tipo] || c.tipo;
+    var btnSalvar = '<button type="button" class="icone-acao icone-editar" title="Salvar" aria-label="Salvar" onclick="salvarLinhaCampoSimulador(' + c.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>';
+    var btnOcultar = c.fixo ? '' : ('<button type="button" class="icone-acao" title="' + (c.ativo ? 'Ocultar campo' : 'Reexibir campo') + '" aria-label="' + (c.ativo ? 'Ocultar' : 'Reexibir') + '" onclick="alternarAtivoCampoSimulador(' + c.idx + ', ' + (!c.ativo) + ')">' + (c.ativo ? _csIconeOlhoAberto() : _csIconeOlhoFechado()) + '</button>');
+    var btnExcluir = c.ehCampoCustom ? '<button type="button" class="icone-acao icone-excluir" title="Excluir definitivamente" aria-label="Excluir" onclick="confirmarExcluirCampoSimulador(' + c.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' : '';
+    var badgeFixo = c.fixo ? ' <span class="badge-sim" style="margin-left:6px">Fixo</span>' : '';
+    var badgeOculto = (!c.ativo) ? ' <span class="badge-nao" style="margin-left:6px">Oculto</span>' : '';
+    return '<tr>' +
+      '<td>' + rotuloInput + badgeFixo + badgeOculto + '</td>' +
+      '<td>' + tipoLabel + '</td>' +
+      '<td style="text-align:center">' + obrigCheckbox + '</td>' +
+      '<td>' + btnSalvar + btnOcultar + btnExcluir + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function salvarLinhaCampoSimulador(idx) {
+  var campo = _csCampoPorIdx(idx);
+  if (!campo) return;
+  var rotulo = document.getElementById('csRotulo-' + idx).value.trim();
+  var obrigatorio = document.getElementById('csObrig-' + idx).checked;
+  if (!rotulo) { mostrarAlertaRec('O rótulo não pode ficar vazio.', 'erro'); return; }
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarCamposSimulador();
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro ao salvar: ' + e.message, 'erro'); })
+    .salvarCampoSimulador({ idx: idx, simulador: campo.simulador, rotulo: rotulo, obrigatorio: obrigatorio, ativo: campo.ativo });
+}
+
+function alternarAtivoCampoSimulador(idx, novoAtivo) {
+  var campo = _csCampoPorIdx(idx);
+  if (!campo) return;
+  if (!novoAtivo) {
+    var aviso = _csAvisoOcultar(campo.chave);
+    if (aviso && !confirm(aviso)) return;
+  }
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarCamposSimulador();
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro ao atualizar: ' + e.message, 'erro'); })
+    .salvarCampoSimulador({ idx: idx, simulador: campo.simulador, rotulo: campo.rotulo, obrigatorio: campo.obrigatorio, ativo: novoAtivo });
+}
+
+function confirmarExcluirCampoSimulador(idx) {
+  if (!confirm('Excluir definitivamente este campo? Essa ação não pode ser desfeita.')) return;
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarCamposSimulador();
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro ao excluir: ' + e.message, 'erro'); })
+    .excluirCampoSimulador(idx);
+}
+
+function _csAlternarOpcoesNovoTipo() {
+  var tipo = document.getElementById('csNovoTipo').value;
+  document.getElementById('csNovoOpcoesWrap').style.display = (tipo === 'Lista') ? 'flex' : 'none';
+}
+
+function criarCampoSimuladorUI() {
+  var simulador = document.getElementById('csSimuladorAtivo').value;
+  var rotulo = document.getElementById('csNovoRotulo').value.trim();
+  var tipo = document.getElementById('csNovoTipo').value;
+  var obrigatorio = document.getElementById('csNovoObrigatorio').checked;
+  var opcoes = [];
+  if (tipo === 'Lista') {
+    opcoes = document.getElementById('csNovoOpcoes').value.split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+    if (!opcoes.length) { mostrarAlertaRec('Informe pelo menos uma opção para o campo tipo Lista.', 'erro'); return; }
+  }
+  if (!rotulo) { mostrarAlertaRec('Informe o rótulo do novo campo.', 'erro'); return; }
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) {
+        document.getElementById('csNovoRotulo').value = '';
+        document.getElementById('csNovoOpcoes').value = '';
+        document.getElementById('csNovoObrigatorio').checked = false;
+        carregarCamposSimulador();
+      }
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro ao criar campo: ' + e.message, 'erro'); })
+    .salvarCampoSimulador({ simulador: simulador, rotulo: rotulo, tipo: tipo, opcoes: opcoes, obrigatorio: obrigatorio });
+}
+
+// ── Alternância de abas ──────────────────────────────────────
+function alternarAbaRec(aba, btn) {
+  var ids = ['cargos', 'cargosRecorrentes', 'unidades', 'cidades', 'clientes', 'listas', 'analistas', 'acesso', 'camposSimulador'];
+  for (var i = 0; i < ids.length; i++) {
+    var el = document.getElementById('aba-rec-' + ids[i]);
+    if (el) { el.classList.remove('ativo'); el.style.display = 'none'; }
+  }
+  var rc = document.getElementById('rec-container');
+  if (rc) {
+    rc.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('ativo'); });
+  }
+  var alvo = document.getElementById('aba-rec-' + aba);
+  if (alvo) { alvo.classList.add('ativo'); alvo.style.display = 'block'; }
+  if (btn) { btn.classList.add('ativo'); }
+}
+
+// ── Alerta ───────────────────────────────────────────────────
+function mostrarAlertaRec(msg, tipo) {
+  var el = document.getElementById('alertaRec');
+  el.textContent = msg;
+  el.className = 'alerta ' + (tipo === 'erro' ? 'alerta-erro' : 'alerta-sucesso');
+  el.style.display = 'block';
+  setTimeout(function() { el.style.display = 'none'; }, 5000);
+}
+
+// ══════════════════════════════════════════════════════════════
+// CARGOS
+// ══════════════════════════════════════════════════════════════
+function carregarUnidadesSelect() {
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      var sel = document.getElementById('recCargoUnidade');
+      if (res.ok) {
+        _unidadesCache = res.dados;
+        sel.innerHTML = '<option value="">— Selecione —</option>';
+        res.dados.forEach(function(u) {
+          if (u.ativa !== 'NAO') {
+            var opt = document.createElement('option');
+            opt.value = u.unidade;
+            opt.textContent = u.unidade;
+            sel.appendChild(opt);
+          }
+        });
+      }
+    })
+    .withFailureHandler(function(e) { console.error('carregarUnidadesSelect:', e); })
+    .getUnidades();
+}
+
+function carregarCargos() {
+  document.getElementById('loadingCargos').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      document.getElementById('loadingCargos').style.display = 'none';
+      var tbody = document.getElementById('bodyCargos');
+      if (!res.ok || !res.dados.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#999">Nenhum cargo cadastrado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.dados.map(function(c) {
+        return '<tr>' +
+          '<td>' + c.cargo + '</td>' +
+          '<td>' + c.unidade + '</td>' +
+          '<td>R$ ' + Number(c.custoHora).toLocaleString('pt-BR', {minimumFractionDigits:2}) + '</td>' +
+          '<td>' +
+            '<button type="button" class="icone-acao icone-editar" title="Editar" aria-label="Editar" onclick="editarCargo(' + JSON.stringify(c).replace(/"/g, '&quot;') + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>' +
+            '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="confirmarExcluirCargo(' + c.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('loadingCargos').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar cargos: ' + e.message, 'erro');
+    })
+    .getCargos();
+}
+
+function editarCargo(c) {
+  document.getElementById('recCargo').value = c.cargo;
+  document.getElementById('recCargoUnidade').value = c.unidade;
+  document.getElementById('recCustoHora').value = c.custoHora;
+  document.getElementById('recCargoIdx').value = c.idx;
+  alternarAbaRec('cargos', document.querySelector('.tabs .tab-btn'));
+  document.getElementById('recCargo').focus();
+}
+
+function limparFormCargo() {
+  document.getElementById('recCargo').value = '';
+  document.getElementById('recCargoUnidade').value = '';
+  document.getElementById('recCustoHora').value = '';
+  document.getElementById('recCargoIdx').value = '';
+}
+
+function salvarCargo() {
+  var dados = {
+    cargo:     document.getElementById('recCargo').value.trim(),
+    unidade:   document.getElementById('recCargoUnidade').value,
+    custoHora: parseFloat(document.getElementById('recCustoHora').value) || 0,
+    idx:       document.getElementById('recCargoIdx').value || null
+  };
+  if (!dados.cargo || !dados.unidade) { mostrarAlertaRec('Preencha Cargo e Unidade.', 'erro'); return; }
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) { limparFormCargo(); carregarCargos(); }
+    })
+    .salvarCargo(dados);
+}
+
+function confirmarExcluirCargo(idx) {
+  if (!confirm('Excluir este cargo?')) return;
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarCargos();
+    })
+    .excluirCargo(idx);
+}
+
+function confirmarExcluirTodosCargos() {
+  var confirma = document.getElementById('recExcluirTodosConfirma').value.trim().toUpperCase();
+
+  if (confirma !== 'EXCLUIR') { mostrarAlertaRec('Digite EXCLUIR no campo de confirmação.', 'erro'); return; }
+  if (!confirm('Tem certeza que deseja excluir TODOS os cargos de TODAS as unidades?\n\nEsta operação não pode ser desfeita.')) return;
+
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) {
+        document.getElementById('recExcluirTodosConfirma').value = '';
+        carregarCargos();
+        carregarDissidioUnidades();
+      }
+    })
+    .withFailureHandler(function(e) {
+      mostrarAlertaRec('Erro ao excluir cargos: ' + e.message, 'erro');
+    })
+    .excluirTodosCargos();
+}
+
+// ══════════════════════════════════════════════════════════════
+// CARGOS RECORRENTES (cadastro apartado — Simulador de Serviços Recorrentes)
+// ══════════════════════════════════════════════════════════════
+function carregarUnidadesSelectRecorrente() {
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      var sel = document.getElementById('recRecorrenteCargoUnidade');
+      if (res.ok) {
+        sel.innerHTML = '<option value="">— Selecione —</option>';
+        res.dados.forEach(function(u) {
+          if (u.ativa !== 'NAO') {
+            var opt = document.createElement('option');
+            opt.value = u.unidade;
+            opt.textContent = u.unidade;
+            sel.appendChild(opt);
+          }
+        });
+      }
+    })
+    .withFailureHandler(function(e) { console.error('carregarUnidadesSelectRecorrente:', e); })
+    .getUnidades();
+}
+
+function carregarCargosRecorrentes() {
+  document.getElementById('loadingCargosRecorrentes').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      document.getElementById('loadingCargosRecorrentes').style.display = 'none';
+      var tbody = document.getElementById('bodyCargosRecorrentes');
+      if (!res.ok || !res.dados.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#999">Nenhum cargo recorrente cadastrado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.dados.map(function(c) {
+        return '<tr>' +
+          '<td>' + c.cargo + '</td>' +
+          '<td>' + c.unidade + '</td>' +
+          '<td>R$ ' + Number(c.custoHora).toLocaleString('pt-BR', {minimumFractionDigits:2}) + '</td>' +
+          '<td>' +
+            '<button type="button" class="icone-acao icone-editar" title="Editar" aria-label="Editar" onclick="editarCargoRecorrente(' + JSON.stringify(c).replace(/"/g, '&quot;') + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>' +
+            '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="confirmarExcluirCargoRecorrente(' + c.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('loadingCargosRecorrentes').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar cargos recorrentes: ' + e.message, 'erro');
+    })
+    .getCargosRecorrente();
+}
+
+function editarCargoRecorrente(c) {
+  document.getElementById('recRecorrenteCargo').value = c.cargo;
+  document.getElementById('recRecorrenteCargoUnidade').value = c.unidade;
+  document.getElementById('recRecorrenteCustoHora').value = c.custoHora;
+  document.getElementById('recRecorrenteCargoIdx').value = c.idx;
+  alternarAbaRec('cargosRecorrentes', document.querySelectorAll('.tabs .tab-btn')[1]);
+  document.getElementById('recRecorrenteCargo').focus();
+}
+
+function limparFormCargoRecorrente() {
+  document.getElementById('recRecorrenteCargo').value = '';
+  document.getElementById('recRecorrenteCargoUnidade').value = '';
+  document.getElementById('recRecorrenteCustoHora').value = '';
+  document.getElementById('recRecorrenteCargoIdx').value = '';
+}
+
+function salvarCargoRecorrenteUI() {
+  var dados = {
+    cargo:     document.getElementById('recRecorrenteCargo').value.trim(),
+    unidade:   document.getElementById('recRecorrenteCargoUnidade').value,
+    custoHora: parseFloat(document.getElementById('recRecorrenteCustoHora').value) || 0,
+    idx:       document.getElementById('recRecorrenteCargoIdx').value || null
+  };
+  if (!dados.cargo || !dados.unidade) { mostrarAlertaRec('Preencha Cargo e Unidade.', 'erro'); return; }
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) { limparFormCargoRecorrente(); carregarCargosRecorrentes(); }
+    })
+    .salvarCargoRecorrente(dados);
+}
+
+function confirmarExcluirCargoRecorrente(idx) {
+  if (!confirm('Excluir este cargo?')) return;
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarCargosRecorrentes();
+    })
+    .excluirCargoRecorrente(idx);
+}
+
+function confirmarExcluirTodosCargosRecorrentes() {
+  var confirma = document.getElementById('recRecorrenteExcluirTodosConfirma').value.trim().toUpperCase();
+  if (confirma !== 'EXCLUIR') { mostrarAlertaRec('Digite EXCLUIR no campo de confirmação.', 'erro'); return; }
+  if (!confirm('Tem certeza que deseja excluir TODOS os cargos recorrentes?\n\nEsta operação não pode ser desfeita.')) return;
+
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) {
+        document.getElementById('recRecorrenteExcluirTodosConfirma').value = '';
+        carregarCargosRecorrentes();
+      }
+    })
+    .withFailureHandler(function(e) {
+      mostrarAlertaRec('Erro ao excluir cargos recorrentes: ' + e.message, 'erro');
+    })
+    .excluirTodosCargosRecorrentes();
+}
+
+// ── Dissídio (segregado por unidade) ─────────────────────────
+function _normTxtRec(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+}
+
+function carregarDissidioUnidades() {
+  document.getElementById('loadingDissidio').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function(resUni) {
+      if (!resUni.ok) {
+        document.getElementById('loadingDissidio').style.display = 'none';
+        mostrarAlertaRec('Erro ao carregar unidades para dissídio.', 'erro');
+        return;
+      }
+      var unidadesAtivas = resUni.dados.filter(function(u) { return u.ativa !== 'NAO'; });
+      Servidor.run
+        .withSuccessHandler(function(resCargos) {
+          document.getElementById('loadingDissidio').style.display = 'none';
+          renderDissidioUnidades(unidadesAtivas, resCargos.ok ? resCargos.dados : []);
+        })
+        .withFailureHandler(function(e) {
+          document.getElementById('loadingDissidio').style.display = 'none';
+          mostrarAlertaRec('Erro ao carregar cargos para dissídio: ' + e.message, 'erro');
+        })
+        .getCargos();
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('loadingDissidio').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar unidades para dissídio: ' + e.message, 'erro');
+    })
+    .getUnidades();
+}
+
+var _dissidioCores = ['#1B5E20', '#1a365d', '#2e7d32', '#6a1b9a', '#0277bd', '#c62828'];
+
+function renderDissidioUnidades(unidades, cargos) {
+  var wrap = document.getElementById('dissidioUnidadesWrap');
+  if (!unidades.length) {
+    wrap.innerHTML = '<div class="dissidio-empty">Nenhuma unidade ativa cadastrada. Cadastre uma unidade na aba "Unidades".</div>';
+    return;
+  }
+  wrap.innerHTML = unidades.map(function(u, i) {
+    var doUnidade = cargos.filter(function(c) { return _normTxtRec(c.unidade) === _normTxtRec(u.unidade); });
+    var qtd = doUnidade.length;
+    var mediaCusto = qtd ? doUnidade.reduce(function(s, c) { return s + (parseFloat(c.custoHora) || 0); }, 0) / qtd : 0;
+    var safeId = 'dissidioPct_' + i;
+    var cor = _dissidioCores[i % _dissidioCores.length];
+    var vazio = qtd === 0;
+    return '' +
+      '<div class="dissidio-card' + (vazio ? ' disabled' : '') + '" style="--dc:' + cor + '">' +
+        '<div class="dissidio-card-header">' +
+          '<span class="dissidio-unidade-nome" title="' + u.unidade + '">' + u.unidade + '</span>' +
+          '<span class="dissidio-badge">' + qtd + ' cargo' + (qtd === 1 ? '' : 's') + '</span>' +
+        '</div>' +
+        '<div class="dissidio-info">Custo/hora médio atual: ' + (vazio ? '—' : 'R$ ' + mediaCusto.toLocaleString('pt-BR', {minimumFractionDigits: 2})) + '</div>' +
+        '<div class="dissidio-actions">' +
+          '<input type="number" class="dissidio-pct-input" min="0.01" max="999" step="0.01" placeholder="% Ex: 8,00" id="' + safeId + '"' + (vazio ? ' disabled' : '') + '>' +
+          '<button type="button" class="btn-dissidio" onclick="aplicarDissidioUnidade(' + JSON.stringify(u.unidade).replace(/"/g, '&quot;') + ', ' + JSON.stringify(safeId).replace(/"/g, '&quot;') + ')"' + (vazio ? ' disabled' : '') + '>Aplicar</button>' +
+        '</div>' +
+      '</div>';
+  }).join('');
+}
+
+function aplicarDissidioUnidade(unidade, inputId) {
+  var pct   = parseFloat(document.getElementById(inputId).value);
+  var senha = document.getElementById('recDissidioSenha').value;
+  if (isNaN(pct) || pct <= 0) { mostrarAlertaRec('Informe um percentual válido maior que zero para "' + unidade + '".', 'erro'); return; }
+  if (!senha) { mostrarAlertaRec('Informe a senha de autorização.', 'erro'); return; }
+  if (!confirm('Aplicar dissídio de ' + pct.toLocaleString('pt-BR', {minimumFractionDigits: 2}) + '% sobre os cargos da unidade "' + unidade + '"?\n\nEsta operação não pode ser desfeita.')) return;
+
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) {
+        carregarCargos();
+        carregarDissidioUnidades();
+      }
+    })
+    .withFailureHandler(function(e) {
+      mostrarAlertaRec('Erro ao aplicar dissídio: ' + e.message, 'erro');
+    })
+    .aplicarDissidio({ unidade: unidade, percentual: pct, senha: senha });
+}
+
+// ══════════════════════════════════════════════════════════════
+// UNIDADES
+// ══════════════════════════════════════════════════════════════
+function carregarUnidades() {
+  document.getElementById('loadingUnidades').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      document.getElementById('loadingUnidades').style.display = 'none';
+      var tbody = document.getElementById('bodyUnidades');
+      if (!res.ok || !res.dados.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#999">Nenhuma unidade cadastrada.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.dados.map(function(u) {
+        var badge = u.ativa === 'NAO'
+          ? '<span class="badge-nao">Não</span>'
+          : '<span class="badge-sim">Sim</span>';
+        return '<tr>' +
+          '<td>' + u.unidade + '</td>' +
+          '<td>' + (u.centroCusto || '—') + '</td>' +
+          '<td>' + badge + '</td>' +
+          '<td>' +
+            '<button type="button" class="icone-acao icone-editar" title="Editar" aria-label="Editar" onclick="editarUnidade(' + JSON.stringify(u).replace(/"/g, '&quot;') + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>' +
+            '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="confirmarExcluirUnidade(' + u.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('loadingUnidades').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar unidades: ' + e.message, 'erro');
+    })
+    .getUnidades();
+}
+
+function editarUnidade(u) {
+  document.getElementById('recUnidade').value = u.unidade;
+  document.getElementById('recUnidadeCentroCusto').value = u.centroCusto || '';
+  document.getElementById('recUnidadeAtiva').value = u.ativa || 'SIM';
+  document.getElementById('recUnidadeIdx').value = u.idx;
+  document.getElementById('recUnidade').focus();
+}
+
+function limparFormUnidade() {
+  document.getElementById('recUnidade').value = '';
+  document.getElementById('recUnidadeCentroCusto').value = '';
+  document.getElementById('recUnidadeAtiva').value = 'SIM';
+  document.getElementById('recUnidadeIdx').value = '';
+}
+
+function salvarUnidade() {
+  var dados = {
+    unidade:      document.getElementById('recUnidade').value.trim(),
+    centroCusto:  document.getElementById('recUnidadeCentroCusto').value.trim(),
+    ativa:        document.getElementById('recUnidadeAtiva').value,
+    idx:          document.getElementById('recUnidadeIdx').value || null
+  };
+  if (!dados.unidade) { mostrarAlertaRec('Preencha o nome da Unidade.', 'erro'); return; }
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) { limparFormUnidade(); carregarUnidades(); carregarUnidadesSelect(); }
+    })
+    .salvarUnidade(dados);
+}
+
+function confirmarExcluirUnidade(idx) {
+  if (!confirm('Excluir esta unidade?')) return;
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) { carregarUnidades(); carregarUnidadesSelect(); }
+    })
+    .excluirUnidade(idx);
+}
+
+// ══════════════════════════════════════════════════════════════
+// IMPOSTOS — Alíquota por Unidade
+// ══════════════════════════════════════════════════════════════
+function carregarImpostos() {
+  document.getElementById('loadingImpostos').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      document.getElementById('loadingImpostos').style.display = 'none';
+      var tbody = document.getElementById('bodyImpostos');
+      if (!res.ok || !res.dados.length) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#999">Nenhuma alíquota cadastrada. Clique em "Sincronizar Unidades".</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.dados.map(function(imp) {
+        return '<tr>' +
+          '<td>' + imp.unidade + '</td>' +
+          '<td><input class="input-aliquota" type="number" min="0" max="100" step="0.01" value="' + Number(imp.aliquota).toFixed(2) + '" onchange="salvarAliquota(' + imp.idx + ', this.value, \'' + imp.unidade + '\')"></td>' +
+          '<td>' +
+            '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="confirmarExcluirImposto(' + imp.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById('loadingImpostos').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar alíquotas: ' + e.message, 'erro');
+    })
+    .getImpostos();
+}
+
+function salvarAliquota(idx, valor, unidade) {
+  var aliquota = parseFloat(valor);
+  if (isNaN(aliquota) || aliquota < 0) { mostrarAlertaRec('Alíquota inválida.', 'erro'); return; }
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+    })
+    .salvarImposto({ idx: idx, unidade: unidade, aliquota: aliquota });
+}
+
+function confirmarExcluirImposto(idx) {
+  if (!confirm('Remover alíquota desta unidade?')) return;
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarImpostos();
+    })
+    .excluirImposto(idx);
+}
+
+/**
+ * Sincroniza a lista de impostos com as unidades cadastradas.
+ * Para cada unidade que ainda não tem alíquota, cria uma linha com 0%.
+ */
+function sincronizarUnidadesImpostos() {
+  Servidor.run
+    .withSuccessHandler(function(resUni) {
+      if (!resUni.ok) { mostrarAlertaRec('Erro ao carregar unidades.', 'erro'); return; }
+      Servidor.run
+        .withSuccessHandler(function(resImp) {
+          if (!resImp.ok) { mostrarAlertaRec('Erro ao carregar alíquotas.', 'erro'); return; }
+          var unidadesAtivas = resUni.dados.filter(function(u) { return u.ativa !== 'NAO'; });
+          var unidadesComImp = resImp.dados.map(function(i) { return i.unidade.toLowerCase(); });
+          var novas = unidadesAtivas.filter(function(u) {
+            return unidadesComImp.indexOf(u.unidade.toLowerCase()) === -1;
+          });
+          if (novas.length === 0) {
+            mostrarAlertaRec('Todas as unidades ativas já possuem alíquota cadastrada.', 'sucesso');
+            return;
+          }
+          var pendentes = novas.length;
+          novas.forEach(function(u) {
+            Servidor.run
+              .withSuccessHandler(function(r) {
+                pendentes--;
+                if (pendentes === 0) {
+                  mostrarAlertaRec(novas.length + ' unidade(s) sincronizada(s).', 'sucesso');
+                  carregarImpostos();
+                }
+              })
+              .salvarImposto({ unidade: u.unidade, aliquota: 0 });
+          });
+        })
+        .getImpostos();
+    })
+    .getUnidades();
+}
+
+// ============================================================
+// Importação em Lote de Cargos
+// ============================================================
+
+function baixarModeloImportacao(e) {
+  e.preventDefault();
+  // Ponto e vírgula (não vírgula): é o separador de CSV que o Excel em
+  // pt-BR reconhece por padrão (a vírgula ali é separador decimal) — com
+  // vírgula, o Excel abre tudo numa única coluna A.
+  var csv = "Cargo;Unidade;Custo / Hora (R$)\n" +
+            "Analista JR;TI;50.00\n" +
+            "Analista SR;Financeiro;90.00\n" +
+            "Gerente;Comercial;150.00";
+  // BOM UTF-8 para o Excel reconhecer acentuação corretamente.
+  var blob = new Blob(["﻿" + csv], {type: "text/csv;charset=utf-8;"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "modelo_importacao_cargos.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarCargosLote() {
+  var fileInput = document.getElementById("recArquivoImport");
+  var file = fileInput ? fileInput.files[0] : null;
+  if (!file) {
+    mostrarAlertaRec("Selecione um arquivo .xlsx ou .csv antes de importar.", "erro");
+    return;
+  }
+  var ext = file.name.split(".").pop().toLowerCase();
+  if (ext !== "csv" && ext !== "xlsx" && ext !== "xls") {
+    mostrarAlertaRec("Formato inválido. Use .xlsx ou .csv.", "erro");
+    return;
+  }
+  if (ext === "xlsx" || ext === "xls") {
+    mostrarAlertaRec("Para importar .xlsx, salve a planilha como .csv (UTF-8) e tente novamente.", "aviso");
+    return;
+  }
+  // Disable button during processing
+  var btn = document.getElementById("btnImportarCargos");
+  if (btn) { btn.disabled = true; btn.textContent = "Importando..."; }
+
+  _lerArquivoTexto(file, function(text, erroLeitura) {
+    if (erroLeitura) {
+      mostrarAlertaRec("Erro ao ler o arquivo.", "erro");
+      _resetImportBtn();
+      return;
+    }
+    try {
+      var linhas = _parseCsvImport(text);
+      if (!linhas || linhas.length < 2) {
+        mostrarAlertaRec("Arquivo vazio ou sem dados além do cabeçalho.", "erro");
+        _resetImportBtn();
+        return;
+      }
+      // Build lowercase header for matching
+      var header = linhas[0].map(function(h) { return String(h).trim().toLowerCase(); });
+      var idxCargo = _findCol(header, ["cargo"]);
+      var idxUnidade = _findCol(header, ["unidade"]);
+      var idxCusto = _findCol(header, ["custo / hora", "custo/hora", "custo hora", "custo", "valor hora", "valor/hora"]);
+      if (idxCargo < 0 || idxUnidade < 0 || idxCusto < 0) {
+        mostrarAlertaRec("Cabeçalho inválido. O arquivo deve ter as colunas: Cargo, Unidade, Custo / Hora (R$).", "erro");
+        _resetImportBtn();
+        return;
+      }
+      var dados = [];
+      for (var r = 1; r < linhas.length; r++) {
+        var row = linhas[r];
+        var cargo = idxCargo >= 0 ? String(row[idxCargo] || "").trim() : "";
+        if (!cargo) continue;
+        var unidade = idxUnidade >= 0 ? String(row[idxUnidade] || "").trim() : "";
+        var custoRaw = idxCusto >= 0 ? String(row[idxCusto] || "0").trim() : "0";
+        custoRaw = custoRaw.replace(/[^\d.,\-]/g, "");
+        if (custoRaw.indexOf(",") >= 0) {
+          // Formato BR: "." é milhar, "," é decimal (ex: 1.234,56)
+          custoRaw = custoRaw.replace(/\./g, "").replace(",", ".");
+        }
+        var custo = parseFloat(custoRaw) || 0;
+        dados.push({ cargo: cargo, unidade: unidade, custo: custo });
+      }
+      if (dados.length === 0) {
+        mostrarAlertaRec("Nenhuma linha válida encontrada no arquivo.", "erro");
+        _resetImportBtn();
+        return;
+      }
+      Servidor.run
+        .withSuccessHandler(function(res) {
+          if (!res) { mostrarAlertaRec("Erro ao importar: resposta inválida do servidor.", "erro"); _resetImportBtn(); return; }
+          var msgParts = [];
+          if (res.sucesso > 0) msgParts.push(res.sucesso + " cargo(s) importado(s) com sucesso.");
+          if (res.erros && res.erros.length > 0) {
+            msgParts.push(res.erros.length + " linha(s) ignorada(s): " + res.erros.slice(0,3).join("; ") + (res.erros.length > 3 ? "..." : ""));
+          }
+          var tipo = res.sucesso > 0 ? "sucesso" : "erro";
+          mostrarAlertaRec(msgParts.join(" ") || "Nenhum dado importado.", tipo);
+          if (res.sucesso > 0) { carregarCargos(); carregarUnidadesSelect(); }
+          _resetImportBtn();
+          if (fileInput) fileInput.value = "";
+        })
+        .withFailureHandler(function(err) {
+          mostrarAlertaRec("Erro ao importar: " + (err.message || String(err)), "erro");
+          _resetImportBtn();
+        })
+        .importarCargosLote(dados);
+    } catch(ex) {
+      mostrarAlertaRec("Erro ao processar arquivo: " + ex.message, "erro");
+      _resetImportBtn();
+    }
+  });
+}
+
+/**
+ * Lê o arquivo tentando UTF-8; se aparecerem caracteres de substituição
+ * (comum quando o Excel salva o CSV em ANSI/Windows-1252, o padrão do
+ * Excel em pt-BR fora da opção "CSV UTF-8"), refaz a leitura como
+ * windows-1252 para preservar acentuação corretamente.
+ */
+function _lerArquivoTexto(file, callback) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var buffer = e.target.result;
+    var textoUtf8 = new TextDecoder("utf-8").decode(buffer);
+    if (textoUtf8.indexOf("�") >= 0) {
+      var textoLatin1 = new TextDecoder("windows-1252").decode(buffer);
+      callback(textoLatin1, false);
+    } else {
+      callback(textoUtf8, false);
+    }
+  };
+  reader.onerror = function() { callback(null, true); };
+  reader.readAsArrayBuffer(file);
+}
+
+function _parseCsvImport(text) {
+  var lines = text.split(/\r?\n/);
+  // Remove BOM UTF-8 residual no início do arquivo, se houver.
+  if (lines.length && lines[0].charCodeAt(0) === 0xFEFF) {
+    lines[0] = lines[0].slice(1);
+  }
+  // Detecta o delimitador de coluna pelo cabeçalho: ';' é o padrão (Excel pt-BR).
+  // Vírgula NÃO pode ser usada como delimitador fixo, pois é o separador decimal
+  // dos valores de Custo/Hora (ex: "45,32") — tratá-la como delimitador cortava
+  // a casa decimal fora da coluna de custo.
+  var delim = ";";
+  for (var h = 0; h < lines.length; h++) {
+    if (lines[h].trim()) { delim = lines[h].indexOf(";") >= 0 ? ";" : ","; break; }
+  }
+  var result = [];
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) continue;
+    // Simple CSV parse (handles quoted fields)
+    var cols = [];
+    var cur = "";
+    var inQuote = false;
+    for (var j = 0; j < line.length; j++) {
+      var ch = line[j];
+      if (ch === '"') {
+        inQuote = !inQuote;
+      } else if (ch === delim && !inQuote) {
+        cols.push(cur.trim());
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    cols.push(cur.trim());
+    result.push(cols);
+  }
+  return result;
+}
+
+function _findCol(header, keywords) {
+  for (var i = 0; i < header.length; i++) {
+    var h = String(header[i]).trim().toLowerCase();
+    for (var k = 0; k < keywords.length; k++) {
+      if (h.indexOf(keywords[k].toLowerCase()) >= 0) return i;
+    }
+  }
+  return -1;
+}
+
+function _resetImportBtn() {
+  var btn = document.getElementById("btnImportarCargos");
+  if (btn) { btn.disabled = false; btn.textContent = "Importar Cargos"; }
+  var progressoWrap = document.getElementById("importProgressoWrap");
+  if (progressoWrap) progressoWrap.style.display = "none";
+}
+
+// ── Cidades ─────────────────────────────────────────────────
+function carregarCidades() {
+  document.getElementById('loadingCidades').style.display = 'block';
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      document.getElementById('loadingCidades').style.display = 'none';
+      var tbody = document.getElementById('bodyCidades');
+      if (!res || !res.ok || !res.dados.length) {
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#999">Nenhuma cidade cadastrada.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.dados.map(function(c) {
+        return '<tr>' +
+          '<td>' + c.cidade + '</td>' +
+          '<td>' + (c.fatorTributacao || 0).toFixed(4) + '</td>' +
+          '<td><button type="button" class="icone-acao icone-editar" title="Editar" aria-label="Editar" onclick="editarCidade(' + c.idx + ", '" + c.cidade.replace(/'/g, "\\'") + "', " + c.fatorTributacao + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>' +
+          '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="excluirCidadeRec(' + c.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button></td>' +
+          '</tr>';
+      }).join('');
+    })
+    .withFailureHandler(function(err) {
+      document.getElementById('loadingCidades').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar cidades: ' + err, 'erro');
+    })
+    .getCidades();
+}
+
+function editarCidade(idx, cidade, fator) {
+  document.getElementById('cidade-idx').value = idx;
+  document.getElementById('cidade-nome').value = cidade;
+  document.getElementById('cidade-fator').value = fator;
+}
+
+function limparFormCidade() {
+  document.getElementById('cidade-idx').value = '';
+  document.getElementById('cidade-nome').value = '';
+  document.getElementById('cidade-fator').value = '';
+}
+
+function salvarCidadeRec() {
+  var cidade = document.getElementById('cidade-nome').value.trim();
+  var fator = parseFloat(document.getElementById('cidade-fator').value);
+  var idx = document.getElementById('cidade-idx').value;
+  if (!cidade) { mostrarAlertaRec('Informe o nome da cidade.', 'erro'); return; }
+  if (isNaN(fator) || fator <= 0) { mostrarAlertaRec('Informe um Fator de Tributação válido (ex: 0.9075).', 'erro'); return; }
+  var dados = { cidade: cidade, fatorTributacao: fator };
+  if (idx) dados.idx = parseInt(idx);
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      if (res.ok) {
+        mostrarAlertaRec(res.mensagem, 'sucesso');
+        limparFormCidade();
+        carregarCidades();
+      } else {
+        mostrarAlertaRec(res.mensagem, 'erro');
+      }
+    })
+    .withFailureHandler(function(err) { mostrarAlertaRec('Erro: ' + err, 'erro'); })
+    .salvarCidade(dados);
+}
+
+function excluirCidadeRec(idx) {
+  if (!confirm('Confirma a exclusão desta cidade?')) return;
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      if (res.ok) { mostrarAlertaRec(res.mensagem, 'sucesso'); carregarCidades(); }
+      else mostrarAlertaRec(res.mensagem, 'erro');
+    })
+    .withFailureHandler(function(err) { mostrarAlertaRec('Erro: ' + err, 'erro'); })
+    .excluirCidade(idx);
+}
+
+// ══════════════════════════════════════════════════════════════
+// CLIENTES (cadastro mestre — Código D/Razão Social/CNPJ, fonte única
+// consumida pelo Simulador de Precificação e pela Solicitação de
+// Faturamento). Reaproveita mostrarAlertaRec/_parseCsvImport/_findCol/
+// _atualizarNomeArquivo já definidos nesta mesma tela.
+// ══════════════════════════════════════════════════════════════
+var _clientesCache = [];
+
+function mascaraCNPJCli(el) {
+  var v = el.value.replace(/\D/g, '');
+  v = v.replace(/(\d{2})(\d)/, '$1.$2');
+  v = v.replace(/(\d{3})(\d)/, '$1.$2');
+  v = v.replace(/(\d{3})(\d)/, '$1/$2');
+  v = v.replace(/(\d{4})(\d)/, '$1-$2');
+  el.value = v.substring(0, 18);
+}
+
+function carregarClientes() {
+  document.getElementById('loadingClientes').style.display = 'flex';
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      document.getElementById('loadingClientes').style.display = 'none';
+      _clientesCache = (res && res.ok) ? res.dados : [];
+      if (!res || !res.ok) mostrarAlertaRec('Erro ao carregar clientes: ' + (res && res.mensagem), 'erro');
+      _renderTabelaClientes(_clientesCache);
+    })
+    .withFailureHandler(function (e) {
+      document.getElementById('loadingClientes').style.display = 'none';
+      mostrarAlertaRec('Erro ao carregar clientes: ' + e.message, 'erro');
+    })
+    .getTodosClientes();
+}
+
+function _renderTabelaClientes(lista) {
+  var tbody = document.getElementById('bodyClientes');
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#999">Nenhum cliente cadastrado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(function (c) {
+    return '<tr>' +
+      '<td>' + c.codigoCliente + '</td>' +
+      '<td>' + c.razaoSocial + '</td>' +
+      '<td>' + (c.cnpj || '—') + '</td>' +
+      '<td>' +
+        '<button type="button" class="icone-acao icone-editar" title="Editar" aria-label="Editar" onclick="editarCliente(' + JSON.stringify(c).replace(/"/g, '&quot;') + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>' +
+        '<button type="button" class="icone-acao icone-excluir" title="Excluir" aria-label="Excluir" onclick="confirmarExcluirCliente(' + c.idx + ')"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function filtrarTabelaClientes() {
+  var termo = (document.getElementById('cliBusca').value || '').toLowerCase();
+  if (!termo) { _renderTabelaClientes(_clientesCache); return; }
+  var filtrados = _clientesCache.filter(function (c) {
+    return c.codigoCliente.toLowerCase().indexOf(termo) >= 0 || c.razaoSocial.toLowerCase().indexOf(termo) >= 0;
+  });
+  _renderTabelaClientes(filtrados);
+}
+
+function editarCliente(c) {
+  document.getElementById('cliCodigo').value = c.codigoCliente;
+  document.getElementById('cliRazaoSocial').value = c.razaoSocial;
+  document.getElementById('cliCnpj').value = c.cnpj || '';
+  document.getElementById('cliIdx').value = c.idx;
+  alternarAbaRec('clientes', document.querySelectorAll('.tabs .tab-btn')[3]);
+  document.getElementById('cliCodigo').focus();
+}
+
+function limparFormCliente() {
+  document.getElementById('cliCodigo').value = '';
+  document.getElementById('cliRazaoSocial').value = '';
+  document.getElementById('cliCnpj').value = '';
+  document.getElementById('cliIdx').value = '';
+}
+
+function salvarClienteUI() {
+  var dados = {
+    codigoCliente: document.getElementById('cliCodigo').value.trim(),
+    razaoSocial:   document.getElementById('cliRazaoSocial').value.trim(),
+    cnpj:          document.getElementById('cliCnpj').value.trim(),
+    idx:           document.getElementById('cliIdx').value || null
+  };
+  if (!dados.codigoCliente || !dados.razaoSocial) {
+    mostrarAlertaRec('Preencha Código do Cliente e Razão Social.', 'erro');
+    return;
+  }
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) { limparFormCliente(); carregarClientes(); }
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro ao salvar: ' + e.message, 'erro'); })
+    .salvarCliente(dados);
+}
+
+function confirmarExcluirCliente(idx) {
+  if (!confirm('Excluir este cliente?')) return;
+  Servidor.run
+    .withSuccessHandler(function (res) {
+      mostrarAlertaRec(res.mensagem, res.ok ? 'sucesso' : 'erro');
+      if (res.ok) carregarClientes();
+    })
+    .withFailureHandler(function (e) { mostrarAlertaRec('Erro ao excluir: ' + e.message, 'erro'); })
+    .excluirCliente(idx);
+}
+
+function baixarModeloImportacaoClientes(e) {
+  e.preventDefault();
+  // Ponto e vírgula (não vírgula): é o separador de CSV que o Excel em
+  // pt-BR reconhece por padrão (a vírgula ali é separador decimal) — com
+  // vírgula, o Excel abre tudo numa única coluna A. _parseCsvImport já
+  // aceita os dois separadores na hora de importar de volta.
+  var csv = 'Código do Cliente;Razão Social;CNPJ\n' +
+            'CLI-100;Empresa Exemplo LTDA;00.000.000/0001-00\n' +
+            'CLI-101;Outra Empresa SA;11.111.111/0001-11';
+  // BOM UTF-8 para o Excel reconhecer acentuação corretamente.
+  var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'modelo_importacao_clientes.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function _resetImportBtnClientes() {
+  var btn = document.getElementById('btnImportarClientes');
+  if (btn) { btn.disabled = false; btn.textContent = 'Importar Clientes'; }
+}
+
+function importarClientesLoteUI() {
+  var fileInput = document.getElementById('cliArquivoImport');
+  var file = fileInput ? fileInput.files[0] : null;
+  if (!file) { mostrarAlertaRec('Selecione um arquivo .csv antes de importar.', 'erro'); return; }
+  var ext = file.name.split('.').pop().toLowerCase();
+  if (ext !== 'csv' && ext !== 'xlsx' && ext !== 'xls') { mostrarAlertaRec('Formato inválido. Use .csv.', 'erro'); return; }
+  if (ext === 'xlsx' || ext === 'xls') { mostrarAlertaRec('Para importar .xlsx, salve a planilha como .csv (UTF-8) e tente novamente.', 'erro'); return; }
+
+  var btn = document.getElementById('btnImportarClientes');
+  if (btn) { btn.disabled = true; btn.textContent = 'Importando...'; }
+
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      // Remove um BOM residual (alguns editores/Excel deixam ﻿ no
+      // início do arquivo mesmo salvando como "CSV UTF-8"), senão ele gruda
+      // na 1ª célula do cabeçalho e quebra a comparação abaixo.
+      var text = String(e.target.result || '').replace(/^﻿/, '');
+      var linhas = _parseCsvImport(text);
+      if (!linhas || linhas.length < 2) { mostrarAlertaRec('Arquivo vazio ou sem dados além do cabeçalho.', 'erro'); _resetImportBtnClientes(); return; }
+
+      // Normaliza removendo acentuação (NFD + remove diacríticos, mesmo
+      // padrão de _normTxtRec) — assim "Código"/"Codigo"/"CÓDIGO" batem
+      // igual, independente de como o Excel salvou o cabeçalho.
+      var header = linhas[0].map(function (h) {
+        return String(h == null ? '' : h).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+      });
+      var idxCodigo = _findCol(header, ['codigo do cliente', 'codigo d', 'codigo']);
+      var idxRazao  = _findCol(header, ['razao social', 'nome do cliente', 'razao']);
+      var idxCnpj   = _findCol(header, ['cnpj']);
+      if (idxCodigo < 0 || idxRazao < 0) {
+        mostrarAlertaRec(
+          'Cabeçalho inválido. O arquivo deve ter as colunas: Código do Cliente, Razão Social, CNPJ. ' +
+          'Encontrei no cabeçalho: "' + linhas[0].join(' | ') + '".',
+          'erro'
+        );
+        _resetImportBtnClientes();
+        return;
+      }
+
+      var dados = [];
+      for (var r = 1; r < linhas.length; r++) {
+        var row = linhas[r];
+        var codigo = String(row[idxCodigo] || '').trim();
+        if (!codigo) continue;
+        dados.push({
+          codigoCliente: codigo,
+          razaoSocial: String(row[idxRazao] || '').trim(),
+          cnpj: idxCnpj >= 0 ? String(row[idxCnpj] || '').trim() : ''
+        });
+      }
+      if (!dados.length) { mostrarAlertaRec('Nenhuma linha válida encontrada no arquivo.', 'erro'); _resetImportBtnClientes(); return; }
+
+      Servidor.run
+        .withSuccessHandler(function (res) {
+          if (!res) { mostrarAlertaRec('Erro ao importar: resposta inválida do servidor.', 'erro'); _resetImportBtnClientes(); return; }
+          var partes = [];
+          if (res.sucesso > 0) partes.push(res.sucesso + ' cliente(s) novo(s) importado(s).');
+          if (res.atualizados > 0) partes.push(res.atualizados + ' cliente(s) atualizado(s).');
+          if (res.erros && res.erros.length) partes.push(res.erros.length + ' linha(s) ignorada(s): ' + res.erros.slice(0, 3).join('; ') + (res.erros.length > 3 ? '...' : ''));
+          mostrarAlertaRec(partes.join(' ') || 'Nenhum dado importado.', (res.sucesso > 0 || res.atualizados > 0) ? 'sucesso' : 'erro');
+          if (res.sucesso > 0 || res.atualizados > 0) carregarClientes();
+          _resetImportBtnClientes();
+          if (fileInput) fileInput.value = '';
+        })
+        .withFailureHandler(function (err) {
+          mostrarAlertaRec('Erro ao importar: ' + (err.message || String(err)), 'erro');
+          _resetImportBtnClientes();
+        })
+        .importarClientesLote(dados);
+    } catch (ex) {
+      mostrarAlertaRec('Erro ao processar arquivo: ' + ex.message, 'erro');
+      _resetImportBtnClientes();
+    }
+  };
+  reader.onerror = function () { mostrarAlertaRec('Erro ao ler o arquivo.', 'erro'); _resetImportBtnClientes(); };
+  reader.readAsText(file, 'UTF-8');
+}
+</script>

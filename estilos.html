@@ -1,0 +1,879 @@
+<style>
+/* ============================================================
+   estilos.html — CSS compartilhado Simulador de Precificação
+   ============================================================ */
+
+/* Reset e base */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #F8F9FA;
+  color: #212121;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── Navegação de telas ────────────────────────────── */
+.nav-telas {
+  display: flex;
+  background: #1B5E20;
+  border-bottom: 3px solid #144A18;
+}
+
+.nav-telas button {
+  flex: 1;
+  padding: 12px 8px;
+  background: transparent;
+  color: rgba(255,255,255,0.75);
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.nav-telas button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.nav-telas button.ativo { background: rgba(255,255,255,0.2); color: #fff; border-bottom: 3px solid #FFC107; }
+
+/* ── Abas internas (sub-tabs) ──────────────────────── */
+.tabs {
+  display: flex;
+  border-bottom: 2px solid #E0E0E0;
+  background: #fff;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab-btn {
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  font-weight: 500;
+  color: #757575;
+  transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tab-btn:hover  { color: #1B5E20; }
+.tab-btn.ativo  { color: #1B5E20; border-bottom-color: #1B5E20; }
+
+.tab-content { display: none; }
+.tab-content.ativo { display: block; }
+
+/* ── Container e seções ───────────────────────────── */
+.container { padding: 16px; }
+
+.secao {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.secao-titulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1B5E20;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #E8F5E9;
+}
+
+/* ── Formulário ───────────────────────────────────── */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-grid.single { grid-template-columns: 1fr; }
+.form-grid.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-group.full { grid-column: 1 / -1; }
+
+label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #424242;
+}
+
+label .obrig { color: #D32F2F; margin-left: 2px; }
+
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="url"],
+input[type="email"],
+select,
+textarea {
+  padding: 8px 10px;
+  border: 1px solid #BDBDBD;
+  border-radius: 4px;
+  font-size: 13px;
+  background: #fff;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: #1B5E20;
+  box-shadow: 0 0 0 2px rgba(21,101,192,0.15);
+}
+
+input.auto, select.auto {
+  background: #E8F5E9;
+  color: #1B5E20;
+  font-weight: 500;
+  cursor: default;
+}
+
+input.erro, select.erro, textarea.erro {
+  border-color: #D32F2F;
+  background: #FFEBEE;
+}
+
+textarea { resize: vertical; min-height: 80px; }
+select   { appearance: auto; }
+
+/* ── Recursos (seção repetível) ───────────────────── */
+.recursos-lista { display: flex; flex-direction: column; gap: 10px; }
+
+.recurso-item {
+  background: #FFF8F0;
+  border: 1px solid #DCEDC8;
+  border-radius: 6px;
+  padding: 12px;
+  position: relative;
+}
+
+.recurso-item .remover-recurso {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #FFEBEE;
+  color: #D32F2F;
+  border: 1px solid #EF9A9A;
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.btn-add-recurso {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #E8F5E9;
+  color: #1B5E20;
+  border: 1px dashed #81C784;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  margin-top: 8px;
+  transition: background 0.2s;
+}
+
+.btn-add-recurso:hover { background: #DCEDC8; }
+
+/* Botao icone (+) Adicionar Recurso - Simulador */
+.btn-add-recurso-sim{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;padding:0;border:2px solid #1B5E20;border-radius:50%;
+  background:#fff;color:#1B5E20;cursor:pointer;
+  transition:background .18s ease,color .18s ease,transform .1s;
+}
+.btn-add-recurso-sim:hover{background:#E8F5E9;}
+.btn-add-recurso-sim:active{transform:scale(0.95);}
+
+/* ── Botões ───────────────────────────────────────── */
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-primary  { background: #1B5E20; color: #fff; }
+.btn-primary:hover  { background: #144A18; }
+
+.btn-success  { background: #2E7D32; color: #fff; }
+.btn-success:hover  { background: #1B5E20; }
+
+.btn-danger   { background: #D32F2F; color: #fff; }
+.btn-danger:hover   { background: #B71C1C; }
+
+.btn-outline  { background: #fff; color: #1B5E20; border: 1px solid #1B5E20; }
+.btn-outline:hover  { background: #E8F5E9; }
+
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #E0E0E0;
+}
+
+/* ── Alertas e mensagens ──────────────────────────── */
+.alerta {
+  padding: 10px 14px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  display: none;
+}
+
+.alerta.visivel { display: block; }
+.alerta-sucesso { background: #E8F5E9; color: #1B5E20; border-left: 4px solid #2E7D32; }
+.alerta-erro    { background: #FFEBEE; color: #B71C1C; border-left: 4px solid #D32F2F; }
+.alerta-info    { background: #E8F5E9; color: #144A18; border-left: 4px solid #1B5E20; }
+.alerta-aviso   { background: #FFF8E1; color: #F57F17; border-left: 4px solid #FFC107; }
+
+/* ── Loading ──────────────────────────────────────── */
+.loading {
+  display: none;
+  text-align: center;
+  padding: 20px;
+  color: #757575;
+}
+
+.loading.visivel { display: block; }
+
+.spinner {
+  width: 32px; height: 32px;
+  border: 3px solid #E0E0E0;
+  border-top-color: #1B5E20;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 8px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Tabelas ──────────────────────────────────────── */
+.tabela-wrap { overflow-x: auto; }
+
+table.tabela-app {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tabela-app th {
+  background: #1B5E20;
+  color: #fff;
+  padding: 8px 10px;
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tabela-app td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #EEEEEE;
+  vertical-align: middle;
+}
+
+.tabela-app tr:nth-child(even) td { background: #F5F5F5; }
+.tabela-app tr:hover td { background: #E8F5E9; }
+
+/* ── Badges de status ────────────────────────────── */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-analise  { background: #FFF9C4; color: #F57F17; }
+.badge-aprovado { background: #E8F5E9; color: #2E7D32; }
+.badge-reprovado{ background: #FFEBEE; color: #D32F2F; }
+.badge-ativo    { background: #E8F5E9; color: #1B5E20; }
+.badge-encerrado{ background: #EEEEEE; color: #616161; }
+.badge-buffer   { background: #E8F5E9; color: #2E7D32; }
+.badge-backlog  { background: #FFEBEE; color: #D32F2F; }
+.badge-neutro   { background: #F5F5F5; color: #757575; }
+.badge-projeto    { background: #E3F2FD; color: #1565C0; }
+.badge-recorrente { background: #F3E5F5; color: #6A1B9A; }
+
+/* ── Risco Buffer/Backlog (verde/amarelo/vermelho) ─────────── */
+.badge-risco-ok      { background: #E8F5E9; color: #2E7D32; }
+.badge-risco-medio    { background: #FFF9C4; color: #F57F17; }
+.badge-risco-alto     { background: #FFE0B2; color: #2E7D32; }
+.badge-risco-critico  { background: #FFEBEE; color: #B71C1C; font-weight: 700; }
+
+/* ── KPI Cards ───────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kpi-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  border: 1px solid #edf2f7;
+  position: relative;
+  padding-left: 20px;
+}
+.kpi-card::before {
+  content: "";
+  position: absolute; left: 10px; top: 18px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #1B5E20;
+}
+
+.kpi-card.verde::before   { background: #2E7D32; }
+.kpi-card.laranja::before { background: #2E7D32; }
+.kpi-card.vermelho::before{ background: #D32F2F; }
+
+.kpi-label { font-size: 10.5px; color: #a0aec0; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 700; }
+.kpi-valor { font-size: 18px; font-weight: 800; color: #1a202c; margin-top: 4px; }
+.kpi-sub   { font-size: 11px; color: #9E9E9E; margin-top: 2px; }
+
+/* ── Filtros (formulário classico com labels: Busca/Status/Tipo...) ── */
+.filtros-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.filtros-bar .form-group { flex: 1; min-width: 120px; }
+.filtros-bar select, .filtros-bar input { padding: 8px 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; }
+/* Botão sem label ao lado de campos com label (ex.: Buscar/Atualizar): rótulo
+   invisível no lugar do texto mantém o alinhamento com os campos vizinhos
+   sem precisar de margin-top mágico. */
+.filtros-bar .form-group.form-group-so-botao label { visibility: hidden; }
+
+/* ── Autocomplete ────────────────────────────────── */
+.autocomplete-wrap { position: relative; }
+
+.autocomplete-lista {
+  position: absolute;
+  top: 100%;
+  left: 0; right: 0;
+  background: #fff;
+  border: 1px solid #81C784;
+  border-radius: 0 0 4px 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 999;
+  display: none;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.autocomplete-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  border-bottom: 1px solid #F5F5F5;
+}
+
+.autocomplete-item:hover { background: #E8F5E9; }
+.autocomplete-item strong { color: #1B5E20; }
+
+/* ── Responsivo ──────────────────────────────────── */
+@media (max-width: 500px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .kpi-grid  { grid-template-columns: 1fr 1fr; }
+}
+
+/* ========== SIMULADOR DE PRECIFICACAO ========== */
+/* Botao "Voltar" no topo dos simuladores (projeto e recorrente) - leva de
+   volta pra tela de escolha (aba 8). So existe nas telas interativas
+   (tela_simulador.html/tela_simulador_recorrente.html); os templates de PDF
+   (pdf_simulador.html/pdf_simulador_recorrente.html) nao tem esse botao. */
+.btn-voltar-simulador{
+  display:inline-flex;align-items:center;gap:6px;background:transparent;border:none;
+  color:#718096;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0;margin-bottom:12px;
+  transition:color .15s ease;
+}
+.btn-voltar-simulador:hover{color:#1B5E20;}
+.btn-voltar-simulador svg{flex-shrink:0;}
+
+/* Tela de escolha (2 cards) - ver tela_escolha_simulador.html */
+.escolha-simulador-wrap{max-width:760px;margin:40px auto;text-align:center;}
+.escolha-simulador-titulo{font-size:22px;font-weight:700;color:#2d3748;margin-bottom:8px;}
+.escolha-simulador-subtitulo{font-size:14px;color:#718096;margin-bottom:32px;}
+.escolha-simulador-cards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;}
+.escolha-simulador-card{
+  flex:1 1 280px;max-width:320px;background:#fff;border:2px solid transparent;border-radius:14px;
+  padding:32px 24px;box-shadow:0 1px 4px rgba(0,0,0,0.1);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;font-family:inherit;
+}
+.escolha-simulador-card:hover,.escolha-simulador-card:focus-visible{
+  transform:translateY(-4px);box-shadow:0 8px 24px rgba(27,94,32,0.18);border-color:#1B5E20;outline:none;
+}
+.escolha-simulador-icone{
+  width:64px;height:64px;border-radius:50%;background:#E8F5E9;color:#1B5E20;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.escolha-simulador-icone svg{width:30px;height:30px;}
+.escolha-simulador-card-titulo{font-size:16px;font-weight:700;color:#2d3748;}
+.escolha-simulador-card-desc{font-size:13px;color:#718096;line-height:1.5;}
+@media (max-width:600px){
+  .escolha-simulador-wrap{margin:20px auto;}
+  .escolha-simulador-cards{flex-direction:column;align-items:stretch;}
+}
+.card-secao{background:#fff;border-radius:10px;padding:24px;margin-bottom:20px;box-shadow:0 1px 4px rgba(0,0,0,0.1);}
+.secao-titulo{font-size:13px;font-weight:700;color:#2d3748;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+.campo-caixa-digitos{width:110px;text-align:left;letter-spacing:3px;font-family:'Courier New',monospace;font-weight:700;font-size:15px;}
+.trib-grid{display:flex;gap:30px;flex-wrap:wrap;}
+.trib-item{display:flex;flex-direction:column;gap:4px;}
+.trib-label{font-size:11px;color:#718096;text-transform:uppercase;}
+.trib-valor{font-size:16px;font-weight:bold;color:#2d3748;}
+.tributacao-info{background:#f0fff4;border:1px solid #9ae6b4;}
+.financeiro-wrapper{display:flex;gap:20px;align-items:center;flex-wrap:nowrap;}
+.fin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;margin-bottom:0;}
+.fin-item{background:rgba(255,255,255,0.1);padding:14px 18px;border-radius:10px;text-align:center;border:1px solid rgba(255,255,255,0.08);}
+.fin-item span{display:block;font-size:11px;color:#90cdf4;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+.fin-item strong{display:block;font-size:17px;font-weight:700;color:#fff;margin-top:2px;}
+.markup-destaque strong{color:#ffd700;}
+.fator strong{color:#fff;}
+.donut-container{position:relative;width:200px;height:200px;margin:0;flex-shrink:0;}
+.donut-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:20px;font-weight:700;color:#fff;}
+.custo-total-box{margin-top:14px;text-align:right;font-size:14px;color:#2d3748;}
+.custo-total-box strong{font-size:18px;color:#2d3748;margin-left:8px;}
+.acoes-bar{display:flex;gap:12px;align-items:center;padding:16px 0;flex-wrap:wrap;}
+/* Linha de recurso do Simulador de Precificacao - largura de cada campo
+   proporcional ao conteudo (nao grid de colunas fixas), mesmo padrao do
+   .simRec-recurso-grid abaixo. Com grid de colunas fixas, campos que so
+   aparecem condicionalmente (Margem Especifica / VH de Venda, so em Hora
+   e Material) "herdavam" a largura da coluna que sobrava pra eles em vez
+   de uma largura proporcional ao proprio conteudo. */
+.recurso-grid{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:10px 12px;background:#fff;border-radius:6px;margin-bottom:6px;border:1px solid #e2e8f0;}
+.sim-recurso-item{margin-bottom:4px;}
+.recurso-grid .form-group{margin-bottom:0;flex:0 0 auto;}
+.recurso-grid .form-group label{font-size:10px;font-weight:600;color:#718096;text-transform:uppercase;letter-spacing:0.5px;}
+.recurso-grid .campo-sim-cargo{flex:1 1 160px;min-width:140px;}
+.recurso-grid .campo-sim-cargo select{width:100%;}
+.recurso-grid .campo-sim-horas input{width:70px;}
+.recurso-grid .campo-sim-custo input{width:120px;}
+.recurso-grid .campo-sim-margem input{width:70px;}
+.recurso-grid .campo-sim-vh input{width:110px;}
+.campo-calc{background:#edf2f7!important;font-weight:bold;color:#2d3748;}
+
+/* Linha de recurso do Simulador Recorrente — largura de cada campo
+   proporcional ao conteudo (nao grid de colunas fixas), pra nao desalinhar
+   com o campo extra de Data Inicio por recurso. Se faltar espaco na linha,
+   a Data Inicio (ultima antes do botao remover) e a primeira a quebrar. */
+.simRec-recurso-grid{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:10px 12px;background:#fff;border-radius:6px;margin-bottom:6px;border:1px solid #e2e8f0;}
+.simRec-recurso-grid .form-group{margin-bottom:0;flex:0 0 auto;}
+.simRec-recurso-grid .form-group label{font-size:10px;font-weight:600;color:#718096;text-transform:uppercase;letter-spacing:0.5px;}
+.simRec-recurso-grid .campo-simRec-cargo{flex:1 1 150px;min-width:130px;}
+.simRec-recurso-grid .campo-simRec-cargo select{width:100%;}
+.simRec-recurso-grid .campo-simRec-qtd{width:64px;}
+.simRec-recurso-grid .campo-simRec-qtd input{width:100%;}
+.simRec-recurso-grid .campo-simRec-horas{width:64px;}
+.simRec-recurso-grid .campo-simRec-horas input{width:100%;}
+.simRec-recurso-grid .campo-simRec-custo{width:120px;}
+.simRec-recurso-grid .campo-simRec-custo input{width:100%;}
+.simRec-recurso-grid .campo-simRec-data{width:148px;}
+.simRec-recurso-grid .campo-simRec-data input{width:100%;}
+.simRec-recurso-grid .campo-simRec-contaHanna{width:150px;}
+.simRec-recurso-grid .campo-simRec-contaHanna input{width:100%;}
+
+/* ── Ícones de ação (editar/excluir) — sem bloco/fundo, só o ícone ── */
+.icone-acao {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: transparent; padding: 4px; margin: 0 1px;
+  cursor: pointer; color: #a0aec0; transition: color .15s; vertical-align: middle;
+}
+.icone-acao svg { width: 16px; height: 16px; display: block; }
+.icone-acao.icone-editar:hover { color: #1B5E20; }
+.icone-acao.icone-excluir:hover { color: #D32F2F; }
+
+.btn-sucesso{background:#38a169;color:#fff;border:none;border-radius:6px;padding:10px 20px;cursor:pointer;font-weight:600;}
+.btn-perigo{background:#e53e3e;color:#fff;border:none;border-radius:6px;padding:10px 20px;cursor:pointer;font-weight:600;}
+.btn-aviso{background:#d69e2e;color:#fff;border:none;border-radius:6px;padding:10px 20px;cursor:pointer;font-weight:600;}
+.btn-pdf-sim{background:#2b6cb0;color:#fff;border:none;border-radius:6px;padding:10px 20px;cursor:pointer;font-weight:600;}
+.financeiro-box{background:#333333;color:#fff;border-radius:12px;padding:18px 22px;}
+.financeiro-box .secao-titulo{color:#c9ccd1;border-bottom:none;font-size:13px;letter-spacing:1px;margin-bottom:14px;font-weight:600;}
+.financeiro-box .fin-item{background:#e0e0e0;border:none;}
+.financeiro-box .fin-item span{color:#5f6368;}
+.financeiro-box .fin-item strong{color:#1a1a1a;}
+/* PMO Simulador */
+.tabela-dados{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;}
+.tabela-dados th{background:#2d3748;color:#fff;padding:10px 12px;text-align:left;font-size:12px;}
+.tabela-dados td{padding:8px 12px;border-bottom:1px solid #e2e8f0;}
+.tabela-dados tr:hover td{background:#f7fafc;}
+.btn-secundario-sm{background:#e2e8f0;color:#2d3748;border:none;border-radius:4px;padding:5px 10px;cursor:pointer;font-size:12px;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;display:flex;align-items:center;justify-content:center;overflow-y:auto;}
+.modal-box{background:#fff;border-radius:12px;padding:28px;width:90%;max-width:900px;position:relative;max-height:90vh;overflow-y:auto;}
+.modal-grande{max-width:1100px;}
+.modal-fechar{position:absolute;top:12px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:#718096;}
+.modal-rodape{margin-top:20px;border-top:1px solid #e2e8f0;padding-top:16px;}
+.detalhe-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.detalhe-secao h4{font-size:12px;font-weight:700;text-transform:uppercase;color:#718096;margin-bottom:12px;}
+.campo-detalhe{margin-bottom:10px;}
+.det-label{display:block;font-size:11px;color:#a0aec0;text-transform:uppercase;}
+.det-valor{font-size:13px;font-weight:600;color:#2d3748;}
+.pmo-acoes{display:flex;flex-direction:column;gap:12px;}
+.alerta{padding:12px 16px;border-radius:6px;margin-bottom:16px;font-size:13px;}
+.alerta-sucesso{background:#c6f6d5;color:#276749;}
+.alerta-erro{background:#fed7d7;color:#c53030;}
+.alerta-aviso{background:#fefcbf;color:#7b6301;}
+.alerta-info{background:#bee3f8;color:#2a4365;}
+
+/* ===== Botao unico SALVAR (icone) do Simulador ===== */
+.btn-save-sim{
+  position:relative;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:46px;height:46px;padding:0;border:none;border-radius:50%;box-sizing:border-box;
+  background:transparent;color:#1B5E20;cursor:pointer;
+  box-shadow:none;transition:color .18s ease,transform .1s;
+}
+/* Contorno laranja discreto AO REDOR DO ICONE (formato circular, integrado ao anel de progresso) */
+.btn-save-sim::before{
+  content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:38px;height:38px;border-radius:50%;
+  border:2px solid rgba(27,94,32,0.85);
+  pointer-events:none;box-sizing:border-box;transition:border-color .18s ease;
+}
+.btn-save-sim:hover{color:#144A18;}
+.btn-save-sim:hover::before{border-color:#1B5E20;}
+.btn-save-sim:active{transform:scale(.94);}
+.btn-save-sim:disabled{opacity:.6;cursor:default;}
+.btn-save-sim svg{display:block;position:relative;z-index:1;}
+.btn-save-sim.is-saved{color:#1B5E20;}
+.btn-save-sim.is-saved::before{border-color:#1B5E20;}
+.btn-save-sim.is-saved:hover{color:#144A18;}
+
+/* ===== Popup / Toast de feedback (sucesso / erro) ===== */
+.sim-toast{
+  position:fixed;top:24px;right:24px;z-index:99999;
+  min-width:260px;max-width:380px;padding:14px 18px;border-radius:10px;
+  font-size:14px;font-weight:600;line-height:1.4;color:#fff;
+  box-shadow:0 6px 20px rgba(0,0,0,.18);
+  opacity:0;transform:translateY(-12px);transition:opacity .25s,transform .25s;
+}
+.sim-toast.show{opacity:1;transform:translateY(0);}
+.sim-toast-sucesso{background:#2E7D32;}
+.sim-toast-erro{background:#D32F2F;}
+.sim-toast-info{background:#1565C0;}
+.sim-toast a{color:#fff;text-decoration:underline;}
+
+/* ===== Ícone de filtro (substitui listas suspensas de filtro) ===== */
+.filtro-icone-wrap { position: relative; display: inline-block; }
+.filtro-select-oculto { display: none !important; }
+.filtro-icone-btn {
+  width: 38px; height: 38px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative;
+  color: #4a5568; transition: background .15s, border-color .15s, color .15s;
+}
+.filtro-icone-btn:hover { background: #f0f1f3; }
+.filtro-icone-btn.filtro-ativo { border-color: #1B5E20; color: #1B5E20; background: #E8F5E9; }
+.filtro-icone-badge {
+  position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
+  background: #1B5E20; border: 2px solid #fff; display: none;
+}
+.filtro-popover {
+  display: none; position: absolute; left: 0; top: 100%; margin-top: 6px; z-index: 50;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.16);
+  min-width: 200px; padding: 6px; max-height: 300px; overflow-y: auto;
+}
+.filtro-popover.aberto { display: block; }
+.filtro-popover-titulo { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: #9aa0a6; padding: 6px 10px 4px; }
+.filtro-popover-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent; border: none;
+  padding: 8px 10px; font-size: 13px; border-radius: 6px; cursor: pointer; color: #2d3748;
+}
+.filtro-popover-item:hover { background: #E8F5E9; color: #1B5E20; }
+.filtro-popover-item.selecionado { background: #E8F5E9; color: #1B5E20; font-weight: 700; }
+
+/* ============================================================
+   PAINEL DE SIMULAÇÕES — redesign (subheader, KPIs em pílula,
+   tabela e paginação)
+   ============================================================ */
+
+/* ── Sub-cabeçalho: abas, busca, ações ── */
+.psim-header { display: flex; flex-direction: column; gap: 14px; margin-bottom: 4px; }
+
+.psim-tabs { display: flex; border-bottom: 2px solid #e2e8f0; }
+.psim-tab {
+  padding: 10px 4px; margin-right: 24px; background: transparent; border: none;
+  border-bottom: 3px solid transparent; font-size: 14px; font-weight: 600; color: #718096;
+  cursor: pointer; transition: color .15s, border-color .15s;
+}
+.psim-tab:hover { color: #1B5E20; }
+.psim-tab.ativo { color: #1B5E20; border-bottom-color: #1B5E20; }
+
+.psim-actions-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.psim-search-wrap { position: relative; flex: 1; min-width: 260px; }
+.psim-search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #a0aec0; pointer-events: none; }
+.psim-search-wrap input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 13px; background: #fff; }
+.psim-search-wrap input:focus { outline: none; border-color: #1B5E20; box-shadow: 0 0 0 2px rgba(27,94,32,.15); }
+
+.btn-icone-outline {
+  width: 38px; height: 38px; border-radius: 8px; border: 1px solid #cbd5e0; background: #fff;
+  color: #4a5568; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s; flex-shrink: 0; position: relative;
+}
+.btn-icone-outline:hover { background: #f0f1f3; }
+.btn-icone-outline svg { width: 16px; height: 16px; }
+
+.btn-atualizar-psim {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; height: 38px; border-radius: 8px;
+  border: 1px solid #cbd5e0; background: #fff; color: #2d3748; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: background .15s, border-color .15s; flex-shrink: 0;
+}
+.btn-atualizar-psim:hover { background: #f0f1f3; border-color: #a0aec0; }
+.btn-atualizar-psim svg { width: 15px; height: 15px; }
+.btn-atualizar-psim.filtro-ativo,
+.btn-icone-outline.filtro-ativo { border-color: #1B5E20; color: #1B5E20; background: #E8F5E9; }
+
+/* ── Filtros avançados em painel único (ex.: Dash de Projetos) ── */
+.bb-filtro-wrap { position: relative; display: inline-block; }
+.bb-filtro-panel {
+  display: none; position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 60;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.16);
+  width: 260px; padding: 14px; max-height: 420px; overflow-y: auto;
+}
+.bb-filtro-panel.aberto { display: block; }
+.bb-filtro-panel-titulo { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: #9aa0a6; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #edf2f7; }
+.bb-filtro-panel .form-group { margin-bottom: 12px; }
+.bb-filtro-panel .form-group:last-child { margin-bottom: 0; }
+.bb-filtro-panel label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: #718096; }
+
+.btn-nova-simulacao {
+  display: inline-flex; align-items: center; gap: 7px; padding: 0 18px; height: 38px; border-radius: 8px;
+  border: none; background: linear-gradient(135deg,#1B5E20,#144A18); color: #fff; font-size: 13px; font-weight: 700;
+  cursor: pointer; box-shadow: 0 2px 6px rgba(27,94,32,.35); transition: filter .15s, transform .1s;
+  flex-shrink: 0; white-space: nowrap;
+}
+.btn-nova-simulacao:hover { filter: brightness(1.06); }
+.btn-nova-simulacao:active { transform: scale(.97); }
+.btn-nova-simulacao svg { width: 16px; height: 16px; }
+
+/* ── KPIs em pílula, uma única linha ── */
+.psim-kpi-row { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; margin: 4px 0 18px; }
+.psim-kpi-pill {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px;
+  background: #fff; border-radius: 999px; padding: 7px 12px 7px 7px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08); border: 1px solid #edf2f7;
+}
+.psim-kpi-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.psim-kpi-icon svg { width: 15px; height: 15px; }
+.psim-kpi-textos { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.psim-kpi-valor { font-size: 16px; font-weight: 800; color: #1a202c; }
+.psim-kpi-label { font-size: 10px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: #a0aec0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.psim-kpi-total      .psim-kpi-icon { background: #E8F5E9; color: #1B5E20; }
+.psim-kpi-ativas     .psim-kpi-icon { background: #E8F5E9; color: #2E7D32; }
+.psim-kpi-inativas   .psim-kpi-icon { background: #EEEEEE; color: #616161; }
+.psim-kpi-pendentes  .psim-kpi-icon { background: #FFF9C4; color: #F57F17; }
+.psim-kpi-aprovadas  .psim-kpi-icon { background: #E3F2FD; color: #1565C0; }
+.psim-kpi-rejeitadas .psim-kpi-icon { background: #FFEBEE; color: #D32F2F; }
+
+/* ── Tabela: título com ícone de documento ── */
+.psim-titulo-cell { display: flex; align-items: flex-start; gap: 8px; }
+.psim-doc-icon { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+.psim-doc-icon.doc-ok { color: #2E7D32; }
+.psim-doc-icon.doc-inativo { color: #a0aec0; }
+.psim-titulo-textos { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.psim-titulo-textos strong { font-size: 13px; color: #1a202c; overflow-wrap: anywhere; }
+.psim-titulo-textos span { font-size: 11px; color: #a0aec0; }
+
+/* ── Autor: avatar com iniciais + e-mail completo ── */
+.psim-autor-cell { display: flex; align-items: center; gap: 8px; }
+.psim-avatar {
+  width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; text-transform: uppercase;
+}
+.psim-avatar-0 { background: #1B5E20; }
+.psim-avatar-1 { background: #2E7D32; }
+.psim-avatar-2 { background: #1565C0; }
+.psim-avatar-3 { background: #6A1B9A; }
+.psim-avatar-4 { background: #00838F; }
+.psim-avatar-5 { background: #2E7D32; }
+.psim-autor-textos { display: flex; flex-direction: column; min-width: 0; }
+.psim-autor-textos strong { font-size: 12.5px; color: #2d3748; }
+.psim-autor-textos span { font-size: 11px; color: #a0aec0; overflow-wrap: anywhere; }
+
+/* ── Workflow: barra de progresso ── */
+.psim-workflow-cell { display: flex; flex-direction: column; gap: 4px; min-width: 130px; }
+.psim-workflow-label { font-size: 11px; font-weight: 600; color: #4a5568; }
+.psim-workflow-track { width: 100%; height: 6px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+.psim-workflow-fill { height: 100%; border-radius: 4px; transition: width .3s ease; }
+.psim-workflow-fill.wf-ok      { background: #2E7D32; }
+.psim-workflow-fill.wf-alerta  { background: #D69E2E; }
+.psim-workflow-fill.wf-erro    { background: #D32F2F; }
+.psim-workflow-fill.wf-neutro  { background: #94A3B8; }
+
+/* ── Valor Bruto + data ── */
+.psim-valor-cell { display: flex; flex-direction: column; gap: 2px; }
+.psim-valor-cell strong { font-size: 13px; color: #1a202c; }
+.psim-valor-cell span { font-size: 11px; color: #a0aec0; }
+
+/* ── Ícones de ação (PDF / Ações) ── */
+.psim-icon-btn {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff;
+  display: inline-flex; align-items: center; justify-content: center; color: #4a5568; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s; text-decoration: none;
+}
+.psim-icon-btn:hover { background: #E8F5E9; border-color: #81C784; color: #1B5E20; }
+.psim-icon-btn.psim-disabled { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.psim-icon-btn svg { width: 16px; height: 16px; }
+
+/* ── Rodapé: paginação alinhada à direita ── */
+.psim-rodape { display: flex; justify-content: flex-end; align-items: center; padding: 14px 4px 4px; }
+.psim-paginacao { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #4a5568; }
+.psim-paginacao button {
+  width: 30px; height: 30px; border-radius: 7px; border: 1px solid #cbd5e0; background: #fff; color: #4a5568;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background .15s;
+}
+.psim-paginacao button:hover:not(:disabled) { background: #E8F5E9; border-color: #81C784; color: #1B5E20; }
+.psim-paginacao button:disabled { opacity: .4; cursor: not-allowed; }
+.psim-paginacao svg { width: 15px; height: 15px; }
+.psim-paginacao strong { color: #2d3748; }
+
+/* ── Botão "Escolher arquivo" como ícone (pasta laranja + página cinza) ── */
+.arquivo-input-oculto { display: none !important; }
+.btn-arquivo-icone {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: transparent; border: none; cursor: pointer; padding: 2px; color: #4a5568;
+}
+.btn-arquivo-icone:hover { opacity: .82; }
+.btn-arquivo-icone svg { width: 32px; height: 32px; flex-shrink: 0; }
+.arquivo-nome-selecionado { font-size: 12.5px; color: #4a5568; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+</style>
+<script>
+// ============================================================
+// Ícone de filtro genérico — transforma um <select> de filtro já existente
+// num botão com ícone de funil; ao clicar, abre um popover para escolher a
+// opção. O <select> original continua no DOM (só oculto) e mantém seu valor
+// e o "change" disparado normalmente, então nenhuma tela precisa alterar a
+// lógica que já lê o valor do filtro ou reage ao onchange.
+// ============================================================
+function inicializarFiltroIcone(selectId, titulo) {
+  var select = document.getElementById(selectId);
+  if (!select || select.dataset.filtroIconeInit) return;
+  select.dataset.filtroIconeInit = '1';
+  select.classList.add('filtro-select-oculto');
+
+  var wrap = document.createElement('div');
+  wrap.className = 'filtro-icone-wrap';
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'filtro-icone-btn';
+  btn.title = titulo ? ('Filtrar por ' + titulo) : 'Filtrar';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 4 21 4 14 12.5 14 19 10 21 10 12.5 3 4"/></svg><span class="filtro-icone-badge"></span>';
+
+  var pop = document.createElement('div');
+  pop.className = 'filtro-popover';
+  if (titulo) {
+    var tit = document.createElement('div');
+    tit.className = 'filtro-popover-titulo';
+    tit.textContent = titulo;
+    pop.appendChild(tit);
+  }
+
+  Array.prototype.forEach.call(select.options, function (opt) {
+    var item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'filtro-popover-item';
+    item.textContent = opt.textContent;
+    item.onclick = function () {
+      select.value = opt.value;
+      select.dispatchEvent(new Event('change'));
+      _atualizarEstadoFiltroIcone(selectId);
+      pop.classList.remove('aberto');
+    };
+    pop.appendChild(item);
+  });
+
+  select.parentNode.insertBefore(wrap, select);
+  wrap.appendChild(select);
+  wrap.appendChild(btn);
+  wrap.appendChild(pop);
+
+  btn.onclick = function (e) {
+    e.stopPropagation();
+    var jaAberto = pop.classList.contains('aberto');
+    document.querySelectorAll('.filtro-popover.aberto').forEach(function (p) { p.classList.remove('aberto'); });
+    if (!jaAberto) pop.classList.add('aberto');
+  };
+
+  _atualizarEstadoFiltroIcone(selectId);
+}
+
+function _atualizarEstadoFiltroIcone(selectId) {
+  var select = document.getElementById(selectId);
+  if (!select) return;
+  var wrap = select.closest('.filtro-icone-wrap');
+  if (!wrap) return;
+  var badge = wrap.querySelector('.filtro-icone-badge');
+  var btn = wrap.querySelector('.filtro-icone-btn');
+  var valorPadrao = select.options.length ? select.options[0].value : '';
+  var ativo = select.value !== valorPadrao;
+  if (badge) badge.style.display = ativo ? 'block' : 'none';
+  if (btn) btn.classList.toggle('filtro-ativo', ativo);
+
+  var pop = wrap.querySelector('.filtro-popover');
+  if (pop) {
+    Array.prototype.forEach.call(pop.querySelectorAll('.filtro-popover-item'), function (item, idx) {
+      item.classList.toggle('selecionado', select.options[idx] && select.options[idx].value === select.value);
+    });
+  }
+}
+
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('.filtro-icone-wrap')) {
+    document.querySelectorAll('.filtro-popover.aberto').forEach(function (p) { p.classList.remove('aberto'); });
+  }
+});
+
+// ============================================================
+// Botão "Escolher arquivo" em ícone — usado com um <input type="file">
+// oculto (classe arquivo-input-oculto). Atualiza o texto do nome do
+// arquivo selecionado ao lado do ícone de pasta.
+// ============================================================
+function _atualizarNomeArquivo(inputId, spanId) {
+  var input = document.getElementById(inputId);
+  var span = document.getElementById(spanId);
+  if (!input || !span) return;
+  var f = input.files && input.files[0];
+  span.textContent = f ? f.name : 'Escolher arquivo...';
+  span.title = f ? f.name : '';
+}
+</script>

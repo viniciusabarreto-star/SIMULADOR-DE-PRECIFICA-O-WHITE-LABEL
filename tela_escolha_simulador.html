@@ -1,0 +1,27 @@
+<!-- Tela de entrada do menu "Simulador de Precificação": em vez de abrir
+     direto o simulador de projeto, mostra 2 cards e deixa o usuário escolher
+     qual dos dois simuladores quer usar (mesmo espírito de uma tela de
+     seleção de modo). Cada card so chama navegarAba() (definida em
+     webapp_simulador.html) - nao tem estado/logica propria aqui. -->
+<div id="aba-escolha-simulador">
+  <div class="escolha-simulador-wrap">
+    <h2 class="escolha-simulador-titulo">O que você quer precificar?</h2>
+    <p class="escolha-simulador-subtitulo">O Simulador de Precificação atende dois modelos de contratação: serviços pontuais, com escopo e prazo fechados, e serviços recorrentes, com equipe alocada de forma contínua. Escolha abaixo o que melhor descreve o seu caso.</p>
+    <div class="escolha-simulador-cards">
+      <button type="button" class="escolha-simulador-card" onclick="navegarAba(5)">
+        <span class="escolha-simulador-icone">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11.01"/><line x1="12" y1="11" x2="12" y2="11.01"/><line x1="16" y1="11" x2="16" y2="11.01"/><line x1="8" y1="15" x2="8" y2="15.01"/><line x1="12" y1="15" x2="12" y2="15.01"/><line x1="16" y1="15" x2="16" y2="15.01"/><line x1="8" y1="19" x2="12" y2="19"/></svg>
+        </span>
+        <span class="escolha-simulador-card-titulo">Serviço Não Recorrente</span>
+        <span class="escolha-simulador-card-desc">Indicado para Banco de Horas e projetos de escopo fechado, com início, fim e entrega bem definidos.</span>
+      </button>
+      <button type="button" class="escolha-simulador-card" onclick="navegarAba(7)">
+        <span class="escolha-simulador-icone">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.6v-2a4 4 0 0 1 4-4h12.4"/><path d="M7 21.9l-4-4 4-4"/><path d="M21 11.4v2a4 4 0 0 1-4 4H4.6"/></svg>
+        </span>
+        <span class="escolha-simulador-card-titulo">Serviços Recorrentes</span>
+        <span class="escolha-simulador-card-desc">Indicado para Squads, Bodyshops e SLAs — contratos com equipe fixa e faturamento contínuo.</span>
+      </button>
+    </div>
+  </div>
+</div>

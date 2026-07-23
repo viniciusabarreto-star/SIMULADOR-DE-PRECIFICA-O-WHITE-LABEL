@@ -1,0 +1,20 @@
+{
+  "name": "simulador-precificacao-local-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Servidor local de teste que emula o runtime do Google Apps Script para o projeto Simulador de Precificação. NAO faz parte do codigo publicado no Apps Script (ver .claspignore).",
+  "main": "server.js",
+  "scripts": {
+    "seed": "node seed.js",
+    "dev": "node server.js",
+    "test": "node testar-segregacao-cargos.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "jsqr": "^1.4.0",
+    "pdf-to-png-converter": "^4.1.1",
+    "pngjs": "^7.0.0",
+    "puppeteer": "^22.15.0",
+    "xlsx": "^0.18.5"
+  }
+}

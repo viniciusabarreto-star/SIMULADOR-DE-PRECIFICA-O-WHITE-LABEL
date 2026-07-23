@@ -1,0 +1,261 @@
+<!-- =============================================================
+     PDF_REFERENCE_MODEL: modelo visual fornecido pelo usuário (imagem em
+     anexo na conversa) - layout, cores, espaçamentos, cartões e tipografia
+     copiados exatamente. SOMENTE OS DADOS variam por precificação.
+     ============================================================= -->
+<!DOCTYPE html>
+<html><head>
+<meta charset="UTF-8">
+<style>
+/* Zera a margem da pagina na conversao HTML->PDF do Apps Script
+   (Blob.getAs('application/pdf')) - sem isso o motor de PDF do Apps Script
+   aplica margem padrao (o local-server, que usa Puppeteer com margin:0 via
+   parametro, nao precisa disso, por isso a diferenca entre local e producao). */
+@page { margin: 0; size: A4; }
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+html,body{background:#F5F6F8;}
+body{font-family:Arial,sans-serif;margin:0;padding:22px;color:#222;font-size:12px;position:relative;z-index:0;background:#F5F6F8;}
+h1{color:#1a1a1a;border-bottom:none;text-align:center;font-size:23px;font-weight:700;margin:4px 0 12px;letter-spacing:.3px;}
+table{width:100%;border-collapse:collapse;margin-top:6px;}
+th{background:#111111;color:#fff;padding:8px 10px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.3px;}
+td{padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:12px;}
+tr.linha-total td{font-weight:700;background:#f0f1f3;border-top:2px solid #d0d2d6;border-bottom:none;}
+.markup-ok{color:#22C55E;}.markup-warn{color:#FFD500;}.markup-err{color:#EF4444;}
+.status-tag{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:bold;}
+.status-AGUARDANDO{background:#fed7d7;color:#c53030;}
+.status-APROVADO{background:#c6f6d5;color:#276749;}
+
+/* ===== Cabeçalho (cabecalho do documento) ===== */
+.doc-header{background:#1B5E20;color:#fff;border-radius:6px;padding:12px 22px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-inside:avoid;break-inside:avoid;}
+.doc-logo{display:flex;align-items:center;}
+.doc-meta{text-align:right;font-size:11px;line-height:1.6;color:#fff;}
+.doc-meta .doc-id{font-weight:700;font-size:13px;}
+.doc-meta-wrap{display:flex;align-items:center;gap:14px;}
+.doc-qr{text-align:center;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+
+/* ===== Painel RESUMO FINANCEIRO (dado escuro) ===== */
+.fin-panel{background:#111111;border-radius:10px;padding:15px 18px;margin-bottom:12px;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;page-break-inside:avoid;break-inside:avoid;}
+.fin-panel h2{color:#c9ccd1;border-bottom:none;margin:0 0 10px;font-size:12px;letter-spacing:.8px;font-weight:700;text-transform:uppercase;}
+.fin-flex{display:flex;flex-direction:row;align-items:center;gap:22px;flex-wrap:nowrap;}
+.fin-flex-left{flex:1 1 auto;min-width:0;}
+.fin-flex-right{flex:0 0 190px;display:flex;justify-content:center;align-items:center;}
+.fin-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.fin-item{background:#262626;border-radius:8px;padding:18px 10px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.fin-val{font-size:18px;font-weight:bold;color:#ffffff;line-height:1.2;}
+.fin-lab{font-size:9px;color:#9aa5b1;text-transform:uppercase;letter-spacing:.4px;margin-top:6px;}
+
+/* ===== Cartões brancos (DADOS GERAIS / TRIBUTAÇÃO / RECURSOS) ===== */
+.card-panel{background:#fff;border-radius:10px;padding:14px 20px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);page-break-inside:avoid;break-inside:avoid;}
+.card-panel h2{color:#1B5E20;border-bottom:1px solid #f0e3dc;padding-bottom:8px;margin:0 0 12px;font-size:13px;letter-spacing:.4px;font-weight:700;text-transform:uppercase;}
+.campo-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 24px;}
+.label{font-size:10px;color:#9aa0a6;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px;}
+.valor{font-size:13px;font-weight:700;color:#1a1a1a;}
+
+.bg-texture{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;opacity:0.06;pointer-events:none;}
+table{page-break-inside:auto;}
+tr,td,th{page-break-inside:avoid;break-inside:avoid;}
+thead{display:table-header-group;}
+@media print{.fin-flex{page-break-inside:avoid;break-inside:avoid;}}
+</style>
+</head>
+<body>
+<!-- background geometric texture (modelo visual) -->
+<div class="bg-texture">
+<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+<defs><pattern id="hexpat" width="60" height="52" patternUnits="userSpaceOnUse" patternTransform="scale(1)">
+<path d="M30 0 L60 17 L60 35 L30 52 L0 35 L0 17 Z" fill="none" stroke="#1a365d" stroke-width="1"/>
+</pattern></defs>
+<rect width="100%" height="100%" fill="url(#hexpat)"/>
+</svg>
+</div>
+
+<div class="doc-header">
+  <div class="doc-logo">
+    <span style="color:#fff;font-size:20px;font-weight:700;letter-spacing:0.4px;">Simulador de Precificação</span>
+  </div>
+  <? function _fmtData(d) {
+    if (!d) return null;
+    var dt;
+    if (d instanceof Date) {
+      dt = d;
+    } else if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)) {
+      // formato ISO puro (ex.: vindo de <input type="date">) - monta em horario
+      // local para nao sofrer deslocamento de um dia ao converter a partir de UTC.
+      var partes = d.split('-');
+      dt = new Date(parseInt(partes[0],10), parseInt(partes[1],10)-1, parseInt(partes[2],10));
+    } else {
+      dt = new Date(d);
+    }
+    return isNaN(dt.getTime()) ? null : dt.toLocaleDateString('pt-BR');
+  } ?>
+  <div class="doc-meta-wrap">
+    <div class="doc-meta">
+      <div class="doc-id">ID da Precificação: <?= sim.id ?></div>
+      <div>Simulador de Precificação</div>
+      <div><strong>Criado em</strong> <?= _fmtData(sim.dataCriacao) || '-' ?></div>
+    </div>
+    <? if (qrCodeSvg) { ?>
+    <div class="doc-qr" style="background:#fff;border-radius:4px;padding:3px;display:inline-block;">
+      <!-- SVG inline, nao <img src="data:...">: o conversor HTML->PDF do
+           Apps Script (Utilities.Blob.getAs) nao renderiza com confianca
+           imagens em data-URI - somem no PDF gerado, mesmo presentes no
+           HTML/visualizacao em tela (que usa o navegador de verdade). SVG
+           inline e so XML dentro do proprio HTML, sem esse problema. -->
+      <?!= qrCodeSvg ?>
+    </div>
+    <? } ?>
+  </div>
+</div>
+<h1>PRECIFICAÇÃO - <?= sim.projeto ?></h1>
+
+<div class="fin-panel"><h2>Resumo Financeiro</h2>
+<? var mkp = parseFloat(sim.markup)||0; var mkpClass = mkp>=50?"markup-ok":mkp>=30?"markup-warn":"markup-err"; ?>
+<? var pctDonut = Math.min(Math.max(mkp,0),100);
+   var corDonut = mkp>=50?"#22C55E":mkp>=30?"#FFD500":"#EF4444";
+   var raioDonut = 62;
+   var circ = 2 * Math.PI * raioDonut;
+   var dashOn = (circ*pctDonut/100).toFixed(2);
+   var dashOff = (circ - circ*pctDonut/100).toFixed(2);
+   var horasTotaisSim = (recursos || []).reduce(function(acc, r) { return acc + (parseFloat(r.horas) || 0); }, 0);
+   // Hora e Material: NAO existe VH medio do projeto (regra central) - o
+   // tile abaixo e omitido nesse metodo e substituido pela tabela
+   // "Segregacao por Cargo" (segregacaoPorCargo, calculada uma unica vez no
+   // backend - ver Simulador.js: _calcularSegregacaoPorCargo). Preco Fixo
+   // continua com o VH medio de sempre, sem mudanca nenhuma.
+   var ehHoraMaterialSim = String(sim.metodoCobranca||'').trim().toLowerCase() === 'hora e material';
+?>
+<div class="fin-flex"><div class="fin-flex-left"><div class="fin-grid">
+  <div class="fin-item"><div class="fin-val"><?= formatarMoeda(sim.valorBruto) ?></div><div class="fin-lab">Valor Bruto</div></div>
+  <div class="fin-item"><div class="fin-val"><?= formatarMoeda(sim.valorLiquido) ?></div><div class="fin-lab">Valor Líquido</div></div>
+  <div class="fin-item"><div class="fin-val"><?= formatarMoeda(sim.custoTotal) ?></div><div class="fin-lab">Custo Total</div></div>
+  <div class="fin-item"><div class="fin-val"><?= formatarMoeda(sim.lucro) ?></div><div class="fin-lab">Lucro</div></div>
+  <div class="fin-item"><div class="fin-val <?= mkpClass ?>"><?= mkp.toFixed(1) ?>%</div><div class="fin-lab">Margem</div></div>
+  <div class="fin-item"><div class="fin-val"><?= sim.fatorTrib ?></div><div class="fin-lab">Fator</div></div>
+  <div class="fin-item"><div class="fin-val"><?= formatarHoras(horasTotaisSim) ?></div><div class="fin-lab">Horas Totais</div></div>
+  <? if (!ehHoraMaterialSim) { var vhMedio = horasTotaisSim > 0 ? (parseFloat(sim.valorLiquido)||0) / horasTotaisSim : 0; ?>
+  <div class="fin-item"><div class="fin-val"><?= formatarMoeda(vhMedio) ?></div><div class="fin-lab">VH Médio</div></div>
+  <? } ?>
+</div></div><div class="fin-flex-right"><div style="text-align:center;">
+  <svg width="170" height="170" viewBox="0 0 170 170" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="85" cy="85" r="<?= raioDonut ?>" fill="none" stroke="#383838" stroke-width="24"/>
+    <circle cx="85" cy="85" r="<?= raioDonut ?>" fill="none" stroke="<?= corDonut ?>" stroke-width="24"
+            stroke-dasharray="<?= dashOn ?> <?= dashOff ?>" stroke-dashoffset="0"
+            transform="rotate(-90 85 85)" stroke-linecap="butt"/>
+    <text x="85" y="93" text-anchor="middle" font-size="26" font-weight="bold" fill="#fff"><?= mkp.toFixed(1) ?>%</text>
+  </svg>
+</div></div></div></div>
+
+<div class="card-panel"><h2>Dados Gerais</h2>
+<div class="campo-grid-3">
+  <div><div class="label"><?= labels.nomeCliente || "Cliente" ?></div><div class="valor"><?= sim.cliente ?></div></div>
+  <div><div class="label"><?= labels.codCliente || "Código do Cliente" ?></div><div class="valor"><?= sim.codCliente || "-" ?></div></div>
+  <div><div class="label"><?= labels.cnpjCliente || "CNPJ do Cliente" ?></div><div class="valor"><?= sim.cnpjCliente || "-" ?></div></div>
+  <div><div class="label"><?= labels.oportunidade || "Oportunidade" ?></div><div class="valor"><?= sim.oportunidade || "-" ?></div></div>
+  <div><div class="label"><?= labels.proposta || "Proposta" ?></div><div class="valor"><?= sim.proposta || "-" ?></div></div>
+  <div><div class="label"><?= labels.nomeProjeto || "Projeto" ?></div><div class="valor"><?= sim.projeto ?></div></div>
+  <div><div class="label"><?= labels.staff || "Staff" ?></div><div class="valor"><?= sim.staff ?></div></div>
+  <div><div class="label"><?= labels.head || "Head" ?></div><div class="valor"><?= sim.head ?></div></div>
+  <div><div class="label"><?= labels.gpp || "GPP" ?></div><div class="valor"><?= sim.gpp ?></div></div>
+  <div><div class="label">Gerado por</div><div class="valor"><?= sim.criador || "-" ?></div></div>
+  <div><div class="label"><?= labels.unidadeDona || "Unidade Dona" ?></div><div class="valor"><?= sim.unidadeDona ?></div></div>
+  <div><div class="label"><?= labels.modalidadeDoProjeto || "Modalidade do Projeto" ?></div><div class="valor"><?= sim.modalidadeDoProjeto || "-" ?></div></div>
+  <div><div class="label"><?= labels.tipoServico || "Tipo de Serviço" ?></div><div class="valor"><?= sim.tipoServico ?></div></div>
+  <div><div class="label"><?= labels.regraDeFaturamento || "Motivo CFP" ?></div><div class="valor"><?= sim.regraDeFaturamento || "-" ?></div></div>
+  <div><div class="label"><?= labels.metodoCobranca || "Método de Cobrança" ?></div><div class="valor"><?= sim.metodoCobranca ?></div></div>
+  <div><div class="label"><?= labels.condicaoPagamento || "Condição de Pagamento" ?></div><div class="valor"><?= sim.condicaoPagamento ?></div></div>
+  <div><div class="label"><?= labels.empresaFaturamento || "Cidade de Faturamento" ?></div><div class="valor"><?= sim.empresaFaturamento ?></div></div>
+  <div><div class="label"><?= labels.dataInicio || "Data Início" ?></div><div class="valor"><?= _fmtData(sim.dataInicio) || "-" ?></div></div>
+  <div><div class="label"><?= labels.dataFim || "Data Fim" ?></div><div class="valor"><?= _fmtData(sim.dataFim) || "-" ?></div></div>
+  <? if (sim.marcosEntrega) { ?>
+  <div style="grid-column:1 / -1"><div class="label"><?= labels.marcosEntrega || "Marcos de Entrega" ?></div><div class="valor" style="font-weight:400;white-space:pre-wrap"><?= sim.marcosEntrega ?></div></div>
+  <? } ?>
+</div>
+</div>
+
+<? if (definicoesCamposExtras && definicoesCamposExtras.length) { ?>
+<div class="card-panel"><h2>Informações Adicionais</h2>
+<div class="campo-grid-3">
+  <? for (var _iExtra = 0; _iExtra < definicoesCamposExtras.length; _iExtra++) {
+       var _def = definicoesCamposExtras[_iExtra];
+       var _valor = (sim.camposExtras || {})[_def.chave];
+  ?>
+  <? if (_def.tipo === 'Caixa') { ?>
+  <div><div class="label"><?= _def.rotulo ?></div><div class="valor"><?= _valor ? "Sim" : "Não" ?></div></div>
+  <? } else if (_valor) { ?>
+  <div><div class="label"><?= _def.rotulo ?></div><div class="valor"><?= _valor ?></div></div>
+  <? } ?>
+  <? } ?>
+</div>
+</div>
+<? } ?>
+
+<div class="card-panel"><h2>Informações de Tributação</h2>
+<div class="campo-grid-3">
+  <div><div class="label">Cidade</div><div class="valor"><?= sim.empresaFaturamento ?></div></div>
+  <div><div class="label">Tributação</div><div class="valor"><?= sim.tributacao ?></div></div>
+  <div><div class="label">Fator</div><div class="valor"><?= sim.fatorTrib ?></div></div>
+</div>
+</div>
+
+<div class="card-panel"><h2>Recursos do Projeto</h2>
+<table>
+  <thead><tr><th>Cargo</th><th>Quantidade</th><th>Horas</th><th>Custo</th><? if (ehHoraMaterialSim) { ?><th>VH de Venda</th><? } ?></tr></thead>
+  <tbody>
+    <? var totQtd=0, totHoras=0, totCusto=0; ?>
+    <? for(var i=0;i<recursos.length;i++){var r=recursos[i]; var qtd=parseFloat(r.quantidade)||1; var hrs=parseFloat(r.horas)||0; var cst=parseFloat(r.custoTotal)||0; totQtd+=qtd; totHoras+=hrs; totCusto+=cst; ?>
+    <tr>
+      <td><?= r.cargo ?></td>
+      <td><?= qtd ?></td>
+      <td><?= formatarHoras(hrs) ?></td>
+      <td><?= formatarMoeda(cst) ?></td>
+      <? if (ehHoraMaterialSim) {
+           // VH de venda da PROPRIA linha (nao o VH medio do projeto, que
+           // nao existe nesse metodo) - preco de venda da linha / horas da
+           // linha. precoVendaLinha vem persistido de _calcularSegregacaoPorCargo.
+           var precoLinhaPdf = parseFloat(r.precoVendaLinha) || 0;
+           var vhLinhaPdf = hrs > 0 ? precoLinhaPdf / hrs : 0;
+      ?>
+      <td><?= formatarMoeda(vhLinhaPdf) ?></td>
+      <? } ?>
+    </tr>
+    <? } ?>
+    <tr class="linha-total">
+      <td>TOTAL</td>
+      <td><?= totQtd ?></td>
+      <td><?= formatarHoras(totHoras) ?></td>
+      <td><?= formatarMoeda(totCusto) ?></td>
+      <? if (ehHoraMaterialSim) { ?><td></td><? } ?>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<? if (ehHoraMaterialSim) { ?>
+<div class="card-panel"><h2>Segregação por Cargo — Faturamento (Hora e Material)</h2>
+<table>
+  <thead><tr><th>Cargo</th><th>Horas</th><th>VH Líquido</th><th>Valor Total</th></tr></thead>
+  <tbody>
+    <? var totHorasCargo=0, totPrecoCargo=0; ?>
+    <? for (var j=0;j<segregacaoPorCargo.length;j++){ var c=segregacaoPorCargo[j]; totHorasCargo+=parseFloat(c.horas)||0; totPrecoCargo+=parseFloat(c.preco)||0; ?>
+    <tr>
+      <td><?= c.cargo ?></td>
+      <td><?= formatarHoras(c.horas) ?></td>
+      <td><?= formatarMoeda(c.vhLiquido) ?></td>
+      <td><?= formatarMoeda(c.preco) ?></td>
+    </tr>
+    <? } ?>
+    <tr class="linha-total">
+      <td>TOTAL</td>
+      <td><?= formatarHoras(totHorasCargo) ?></td>
+      <td></td>
+      <td><?= formatarMoeda(totPrecoCargo) ?></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<? } ?>
+
+<p style="margin-top:14px;font-size:10px;color:#a0aec0;text-align:center;page-break-inside:avoid;break-inside:avoid;">
+  Documento gerado automaticamente pelo Simulador de Precificação
+</p>
+</body></html>

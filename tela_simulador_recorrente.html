@@ -1,0 +1,860 @@
+<!-- tela_simulador_recorrente.html — Simulador de Serviços Recorrentes
+     (Squads/Bodyshops/SLAs, contratos de 6 a 12+ meses). Espelha o padrão do
+     Simulador de Precificação (tela_simulador.html) — mesmo conceito de
+     cálculo de margem, mesma seleção de Unidade — mas com HORAS FIXAS de
+     176h/mês por recurso (8h x 22 dias) em vez de horas digitadas
+     livremente, Quantidade por cargo (ex.: 2x Dev Pleno), Duração do
+     Contrato em meses, e cadastro de Cargos APARTADO (RecursosRecorrente.js).
+     V1: sem geração de PDF/QR (ver plano — fase 2). -->
+<div id="aba-simulador-recorrente">
+<!-- So aparece na tela (interativa): pdf_simulador_recorrente.html e um
+     template separado, sem esse botao - nao ha risco nenhum dele aparecer
+     no PDF gerado. -->
+<button type="button" class="btn-voltar-simulador" onclick="navegarAba(8)" title="Voltar para a tela de escolha">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+  Voltar
+</button>
+<div id="alertaSimuladorRecorrente" class="alerta" style="display:none"></div>
+
+<!-- FINANCEIRO -->
+<div class="card-secao financeiro-box">
+  <h3 class="secao-titulo">RESUMO FINANCEIRO — MENSAL</h3>
+  <div class="financeiro-wrapper">
+    <div class="fin-grid">
+      <div class="fin-item"><span>Valor Mensal Bruto</span><strong id="simRec-res-brutoMensal">R$ 0,00</strong></div>
+      <div class="fin-item"><span>Valor Mensal Líquido</span><strong id="simRec-res-liquidoMensal">R$ 0,00</strong></div>
+      <div class="fin-item"><span>Custo Mensal</span><strong id="simRec-res-custoMensal">R$ 0,00</strong></div>
+      <div class="fin-item"><span>Lucro Mensal</span><strong id="simRec-res-lucroMensal">R$ 0,00</strong></div>
+      <div class="fin-item markup-destaque"><span>Margem</span><strong id="simRec-res-markup">0%</strong></div>
+      <div class="fin-item fator"><span>Fator</span><strong id="simRec-res-fator">0,0000</strong></div>
+    </div>
+    <!-- Grafico Donut -->
+    <div class="donut-container">
+      <canvas id="simRec-donutChart" width="200" height="200"></canvas>
+      <div class="donut-center" id="simRec-donutLabel">0%</div>
+    </div>
+  </div>
+  <h3 class="secao-titulo" id="simRec-tituloTotal" style="margin-top:16px">TOTAL DO CONTRATO</h3>
+  <div class="fin-grid">
+    <div class="fin-item"><span id="simRec-labelBrutoTotal">Valor Bruto Total (Contrato)</span><strong id="simRec-res-brutoTotal">R$ 0,00</strong></div>
+    <div class="fin-item"><span id="simRec-labelLiquidoTotal">Valor Líquido Total (Contrato)</span><strong id="simRec-res-liquidoTotal">R$ 0,00</strong></div>
+    <div class="fin-item"><span id="simRec-labelCustoTotal">Custo Total (Contrato)</span><strong id="simRec-res-custoTotal">R$ 0,00</strong></div>
+    <div class="fin-item"><span id="simRec-labelLucroTotal">Lucro Total (Contrato)</span><strong id="simRec-res-lucroTotal">R$ 0,00</strong></div>
+  </div>
+</div>
+
+<!-- DADOS GERAIS -->
+<div class="card-secao">
+  <h3 class="secao-titulo">DADOS GERAIS</h3>
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Conta (Cód. Cliente) *</label>
+      <input type="text" id="simRec-codCliente" placeholder="Código do Cliente" required
+             autocomplete="off" oninput="lookupClienteCodigoSimRec(this.value); _atualizarVisibilidadeContaHannaSimRec();">
+    </div>
+    <div class="form-group autocomplete-wrap">
+      <label>Nome do Cliente *</label>
+      <input type="text" id="simRec-nomeCliente" placeholder="Nome do Cliente" required
+             autocomplete="off" oninput="buscaAutocompleteClienteNomeSimRec(this.value)">
+      <div id="simRec-autocompleteListaCliente" class="autocomplete-lista"></div>
+    </div>
+    <div class="form-group">
+      <label>CNPJ do Cliente *</label>
+      <input type="text" id="simRec-cnpjCliente" placeholder="00.000.000/0000-00" oninput="mascaraCNPJSim(this)" required>
+    </div>
+    <div class="form-group">
+      <label>Oportunidade *</label>
+      <input type="text" id="simRec-oportunidade" class="campo-caixa-digitos" maxlength="6" inputmode="numeric" oninput="mascaraDigitos6Sim(this)" required>
+    </div>
+    <div class="form-group">
+      <label>Proposta *</label>
+      <input type="text" id="simRec-proposta" class="campo-caixa-digitos" maxlength="6" inputmode="numeric" oninput="mascaraDigitos6Sim(this)" required>
+    </div>
+    <div class="form-group">
+      <label>Nome do Contrato *</label>
+      <input type="text" id="simRec-nomeProjeto" placeholder="Ex: Squad Backend ACME" required>
+    </div>
+    <div class="form-group">
+      <label>Unidade Dona do Contrato *</label>
+      <select id="simRec-unidadeDona" required onchange="filtrarCargosPorUnidadeSimRec()">
+        <option value=""></option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Tipo de Serviço Recorrente *</label>
+      <select id="simRec-tipoContrato" required>
+        <option value=""></option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Duração do Contrato (meses) *</label>
+      <input type="number" id="simRec-duracaoMeses" min="1" step="1" placeholder="Ex: 12" required oninput="calcularMarkupSimRec()">
+      <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-weight:400;font-size:12px;color:#555;">
+        <input type="checkbox" id="simRec-prazoIndeterminado" onchange="alternarPrazoIndeterminadoSimRec()" style="width:auto">
+        Prazo indeterminado (sem data fim definida)
+      </label>
+    </div>
+    <div class="form-group">
+      <label>Data Início do Contrato *</label>
+      <input type="date" id="simRec-dataInicio" required oninput="calcularMarkupSimRec()">
+    </div>
+    <div class="form-group">
+      <label>Data Fim (competência final, calculada)</label>
+      <input type="text" id="simRec-dataFimCalculada" value="-" readonly class="campo-calc">
+    </div>
+    <div class="form-group">
+      <label>Tributação *</label>
+      <select id="simRec-tributacao" required onchange="calcularMarkupSimRec()">
+        <option value=""></option>
+        <option value="Bruto">Bruto</option>
+        <option value="Liquido">Líquido</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Valor Mensal *</label>
+      <input type="text" id="simRec-valorVenda" inputmode="decimal" placeholder="R$ 0,00" oninput="mascaraMoedaSim(this); calcularMarkupSimRec();" required>
+    </div>
+    <div class="form-group">
+      <label>Indicar Cidade de Faturamento *</label>
+      <select id="simRec-empresaFaturamento" required onchange="calcularMarkupSimRec()">
+        <option value=""></option>
+      </select>
+    </div>
+  </div>
+  <p class="dissidio-desc" style="margin-top:10px">Condição de Pagamento: <strong>Mensal</strong> — faturamento recorrente, mês a mês, durante toda a vigência do contrato.</p>
+</div>
+
+<!-- CAMPOS ADICIONAIS: campos personalizados criados em Cadastro > Campos
+     do Simulador (ver CamposSimulador.js) - puramente informativos, nunca
+     entram no calculo de preco/custo/margem. -->
+<div class="card-secao" id="simRec-camposExtrasCard" style="display:none">
+  <h3 class="secao-titulo">INFORMAÇÕES ADICIONAIS</h3>
+  <div class="form-grid" id="simRec-camposExtrasWrap"></div>
+</div>
+
+<!-- RECURSOS DA EQUIPE -->
+<div class="card-secao">
+  <h3 class="secao-titulo">RECURSOS DA EQUIPE (176h/mês por pessoa)</h3>
+  <div id="simRec-recursosLista"></div>
+  <button type="button" class="btn-add-recurso-sim" title="Adicionar Recurso" aria-label="Adicionar Recurso" onclick="adicionarRecursoSimRec()">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+  <div class="custo-total-box">
+    <span>Custo Mensal Total da Equipe:</span>
+    <strong id="simRec-custoTotal">R$ 0,00</strong>
+  </div>
+  <p class="dissidio-desc">As 176h/mês consideram jornada padrão (8h/dia x 22 dias). Eventuais horas excedentes estão sujeitas à legislação trabalhista vigente (CLT), com adicional mínimo de 50% em dias normais e 100% em domingos/feriados — salvo condição diferente prevista em acordo ou convenção coletiva.</p>
+</div>
+
+<!-- ACOES -->
+<div class="acoes-bar" style="display:flex;align-items:center;gap:12px;">
+  <button type="button" id="btnSalvarSimRec" class="btn-save-sim" title="Salvar simulação recorrente" aria-label="Salvar simulação recorrente" onclick="salvarSimulacaoRecorrenteUI()">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
+      <path d="M5 2a1 1 0 0 0-1 1v18.382a.7.7 0 0 0 1.064.6L12 17.8l6.936 4.182A.7.7 0 0 0 20 21.382V3a1 1 0 0 0-1-1H5z"/>
+    </svg>
+  </button>
+  <span id="simRec-idGerado" style="font-size:12px;color:#666;"></span>
+</div>
+</div><!-- fim aba-simulador-recorrente -->
+
+<script>
+var simRecDados = {};
+var simRecRecursoIdx = 0;
+var simRecIdAtual = "";
+
+function inicializarSimuladorRecorrente() {
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.ok) { console.error('getDadosSimuladorRecorrente retornou ok=false:', res && res.mensagem); return; }
+      simRecDados = res;
+      _popularSelectSimRec("simRec-unidadeDona", res.unidades);
+      _popularSelectSimRec("simRec-tipoContrato", res.listas ? res.listas.tipoContrato : []);
+      _popularSelectSimRecCidades("simRec-empresaFaturamento", res.cidades);
+      _aplicarConfigCamposSimRec(res.camposConfig || []);
+    })
+    .withFailureHandler(function(err) {
+      console.error('Erro ao inicializar simulador recorrente:', err);
+    })
+    .getDadosSimuladorRecorrente();
+}
+
+// ── Campos configuráveis (Cadastro > Campos do Simulador) ──────────────
+// Mesmo mecanismo do Simulador Pontual (ver tela_simulador.html) - campos
+// EXISTENTES continuam hardcoded (so trocamos rotulo/visibilidade), campos
+// CUSTOM sao renderizados dinamicamente e coletados a parte.
+var CS_ID_POR_CHAVE_SIM_REC = {
+  codCliente: 'simRec-codCliente', nomeCliente: 'simRec-nomeCliente', cnpjCliente: 'simRec-cnpjCliente',
+  oportunidade: 'simRec-oportunidade', proposta: 'simRec-proposta', nomeProjeto: 'simRec-nomeProjeto',
+  unidadeDona: 'simRec-unidadeDona', tipoContrato: 'simRec-tipoContrato', duracaoMeses: 'simRec-duracaoMeses',
+  dataInicio: 'simRec-dataInicio', tributacao: 'simRec-tributacao', valorVenda: 'simRec-valorVenda',
+  empresaFaturamento: 'simRec-empresaFaturamento'
+};
+
+var CS_CAMPOS_EXTRAS_SIM_REC = [];
+
+function _aplicarConfigCamposSimRec(camposConfig) {
+  camposConfig.forEach(function (c) {
+    if (c.ehCampoCustom) return;
+    var elId = CS_ID_POR_CHAVE_SIM_REC[c.chave];
+    if (!elId) return;
+    var el = document.getElementById(elId);
+    if (!el) return;
+    var grupo = el.closest('.form-group');
+    var label = grupo ? grupo.querySelector('label') : null;
+    if (label && c.rotulo) {
+      var tinhaAsterisco = /\*\s*$/.test(label.textContent);
+      label.textContent = c.rotulo + (tinhaAsterisco ? ' *' : '');
+    }
+    if (grupo && !c.fixo) grupo.style.display = c.ativo ? '' : 'none';
+  });
+  CS_CAMPOS_EXTRAS_SIM_REC = camposConfig.filter(function (c) { return c.ehCampoCustom && c.ativo; });
+  _renderizarCamposExtrasSimRec();
+}
+
+function _renderizarCamposExtrasSimRec() {
+  var card = document.getElementById('simRec-camposExtrasCard');
+  var wrap = document.getElementById('simRec-camposExtrasWrap');
+  if (!card || !wrap) return;
+  if (!CS_CAMPOS_EXTRAS_SIM_REC.length) { card.style.display = 'none'; wrap.innerHTML = ''; return; }
+  card.style.display = '';
+  wrap.innerHTML = CS_CAMPOS_EXTRAS_SIM_REC.map(function (c) {
+    var id = 'simRec-extra-' + c.chave;
+    var campo;
+    if (c.tipo === 'Lista') {
+      campo = '<select id="' + id + '"><option value=""></option>' +
+        c.opcoes.map(function (o) { return '<option value="' + o.replace(/"/g, '&quot;') + '">' + o + '</option>'; }).join('') +
+        '</select>';
+    } else if (c.tipo === 'Caixa') {
+      campo = '<label style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="' + id + '" style="width:auto"> ' + (c.rotulo || '') + '</label>';
+    } else if (c.tipo === 'Data') {
+      campo = '<input type="date" id="' + id + '">';
+    } else if (c.tipo === 'Numero') {
+      campo = '<input type="number" id="' + id + '" step="any">';
+    } else {
+      campo = '<input type="text" id="' + id + '">';
+    }
+    if (c.tipo === 'Caixa') return '<div class="form-group">' + campo + '</div>';
+    return '<div class="form-group"><label>' + c.rotulo + (c.obrigatorio ? ' *' : '') + '</label>' + campo + '</div>';
+  }).join('');
+}
+
+function _coletarCamposExtrasSimRec() {
+  var out = {};
+  CS_CAMPOS_EXTRAS_SIM_REC.forEach(function (c) {
+    var el = document.getElementById('simRec-extra-' + c.chave);
+    if (!el) return;
+    out[c.chave] = (c.tipo === 'Caixa') ? !!el.checked : el.value;
+  });
+  return out;
+}
+
+function _popularCamposExtrasSimRec(camposExtras) {
+  camposExtras = camposExtras || {};
+  CS_CAMPOS_EXTRAS_SIM_REC.forEach(function (c) {
+    var el = document.getElementById('simRec-extra-' + c.chave);
+    if (!el) return;
+    var valor = camposExtras[c.chave];
+    if (c.tipo === 'Caixa') el.checked = !!valor;
+    else el.value = (valor === undefined || valor === null) ? '' : valor;
+  });
+}
+
+function _popularSelectSimRec(id, valores) {
+  var sel = document.getElementById(id);
+  if (!sel) return;
+  sel.innerHTML = '<option value=""></option>';
+  (valores || []).forEach(function(v) {
+    var o = document.createElement("option");
+    o.value = v; o.textContent = v;
+    sel.appendChild(o);
+  });
+}
+
+function _popularSelectSimRecCidades(id, cidades) {
+  var sel = document.getElementById(id);
+  if (!sel) return;
+  sel.innerHTML = '<option value=""></option>';
+  (cidades || []).forEach(function(c) {
+    var o = document.createElement("option");
+    o.value = c.cidade; o.textContent = c.cidade;
+    o.setAttribute("data-fator", c.fatorTributacao || 1);
+    sel.appendChild(o);
+  });
+}
+
+// Espelha _calcularProRataContratoRecorrente (SimuladorRecorrente.js) no
+// cliente, pra preview ao vivo bater com o que sera salvo no servidor.
+function _calcularProRataSimRec(dataInicioStr, meses) {
+  var partes = String(dataInicioStr || '').split('-');
+  var ano = parseInt(partes[0], 10), mes = parseInt(partes[1], 10) - 1, dia = parseInt(partes[2], 10);
+  meses = parseInt(meses, 10) || 0;
+  if (!ano || isNaN(mes) || !dia || !meses) {
+    return { multiplicadorMeses: meses, dataFim: null };
+  }
+  var diasNoMesInicio = new Date(ano, mes + 1, 0).getDate();
+  var diasCobrados = diasNoMesInicio - dia + 1;
+  var fatorProRataPrimeiroMes = Math.max(0, Math.min(1, diasCobrados / diasNoMesInicio));
+  var mesesCheios = Math.max(0, meses - 1);
+  var multiplicadorMeses = mesesCheios + fatorProRataPrimeiroMes;
+  var mesFinalOffset = mes + (meses - 1);
+  var dataFim = new Date(ano, mesFinalOffset + 1, 0);
+  return { multiplicadorMeses: multiplicadorMeses, dataFim: dataFim };
+}
+
+// Espelha _multiplicadorRecursoAteData (SimuladorRecorrente.js): multiplicador
+// de UM recurso especifico, da Data Inicio DELE ate uma Data Fim de referencia
+// compartilhada (a do contrato, ou o fim da janela anual no indeterminado).
+function _multiplicadorRecursoAteDataSimRec(dataInicioStr, dataFimRef) {
+  var partes = String(dataInicioStr || '').split('-');
+  var ano = parseInt(partes[0], 10), mes = parseInt(partes[1], 10) - 1, dia = parseInt(partes[2], 10);
+  if (!ano || isNaN(mes) || !dia || !dataFimRef) return 0;
+  var diasNoMesInicio = new Date(ano, mes + 1, 0).getDate();
+  var diasCobrados = diasNoMesInicio - dia + 1;
+  var fatorProRataPrimeiroMes = Math.max(0, Math.min(1, diasCobrados / diasNoMesInicio));
+  var mesesTotais = (dataFimRef.getFullYear() * 12 + dataFimRef.getMonth()) - (ano * 12 + mes) + 1;
+  if (mesesTotais <= 0) return 0;
+  var mesesCheios = Math.max(0, mesesTotais - 1);
+  return mesesCheios + fatorProRataPrimeiroMes;
+}
+
+function alternarPrazoIndeterminadoSimRec() {
+  var chk = document.getElementById("simRec-prazoIndeterminado");
+  var duracaoEl = document.getElementById("simRec-duracaoMeses");
+  var indeterminado = chk && chk.checked;
+  duracaoEl.disabled = indeterminado;
+  if (indeterminado) duracaoEl.value = "";
+  calcularMarkupSimRec();
+}
+
+// === CALCULO DE MARGEM (mensal nominal + total do contrato/ano) ===
+function calcularMarkupSimRec() {
+  var cidadeEl = document.getElementById("simRec-empresaFaturamento");
+  var tributacaoEl = document.getElementById("simRec-tributacao");
+  var valorVendaEl = document.getElementById("simRec-valorVenda");
+  var duracaoEl = document.getElementById("simRec-duracaoMeses");
+  var prazoIndeterminado = document.getElementById("simRec-prazoIndeterminado").checked;
+  var dataInicioContrato = document.getElementById("simRec-dataInicio").value;
+
+  var fator = 1;
+  if (cidadeEl && cidadeEl.selectedOptions && cidadeEl.selectedOptions[0]) {
+    var fatorAttr = cidadeEl.selectedOptions[0].getAttribute("data-fator");
+    if (fatorAttr) fator = parseFloat(fatorAttr) || 1;
+  }
+
+  var tributacao = tributacaoEl ? tributacaoEl.value : "";
+  var valorMensal = _valorMoedaParaFloatSim(valorVendaEl ? valorVendaEl.value : "");
+  var duracaoMeses = parseInt(duracaoEl ? duracaoEl.value : "0", 10) || 0;
+  var mesesParaCalculo = prazoIndeterminado ? ((simRecDados && simRecDados.mesesProjecaoIndeterminado) || 12) : duracaoMeses;
+
+  // Custo mensal NOMINAL (soma cheia, sem pro rata) - "se o mes fosse cheio com todo mundo ja alocado".
+  var custoMensal = calcularCustoTotalSimRec();
+
+  var brutoMensal, liquidoMensal;
+  if (tributacao === "Bruto") {
+    brutoMensal = valorMensal;
+    liquidoMensal = valorMensal * fator;
+  } else {
+    liquidoMensal = valorMensal;
+    brutoMensal = fator > 0 ? valorMensal / fator : valorMensal;
+  }
+
+  var lucroMensal = liquidoMensal - custoMensal;
+  var markupMensal = liquidoMensal > 0 ? ((lucroMensal / liquidoMensal) * 100) : 0;
+
+  document.getElementById("simRec-res-brutoMensal").textContent = fmtMoedaSim(brutoMensal);
+  document.getElementById("simRec-res-liquidoMensal").textContent = fmtMoedaSim(liquidoMensal);
+  document.getElementById("simRec-res-custoMensal").textContent = fmtMoedaSim(custoMensal);
+  document.getElementById("simRec-res-lucroMensal").textContent = fmtMoedaSim(lucroMensal);
+  document.getElementById("simRec-res-markup").textContent = markupMensal.toFixed(2) + "%";
+  document.getElementById("simRec-res-fator").textContent = fator.toFixed(4);
+
+  // Pro rata do contrato (receita) + Data Fim/janela de referencia, compartilhada
+  // com o pro rata de CADA recurso (custo) abaixo.
+  var pr = _calcularProRataSimRec(dataInicioContrato, mesesParaCalculo);
+  var valorBrutoTotal = brutoMensal * pr.multiplicadorMeses;
+  var valorLiquidoTotal = liquidoMensal * pr.multiplicadorMeses;
+
+  var custoTotalContrato = 0;
+  document.querySelectorAll(".simRec-recurso-item").forEach(function(item) {
+    var idx = item.dataset.idx;
+    var qtd = parseFloat(document.getElementById("simRec-qtd-"+idx).value) || 0;
+    var valorH = parseFloat(document.getElementById("simRec-valorH-"+idx).value) || 0;
+    var horasMensais = (simRecDados && simRecDados.horasMensaisPadrao) || 176;
+    var custoMensalRecurso = qtd * horasMensais * valorH;
+    var dataInicioRecursoEl = document.getElementById("simRec-dataInicioRec-"+idx);
+    var dataInicioRecurso = (dataInicioRecursoEl && dataInicioRecursoEl.value) || dataInicioContrato;
+    var multiplicadorRecurso = _multiplicadorRecursoAteDataSimRec(dataInicioRecurso, pr.dataFim);
+    custoTotalContrato += custoMensalRecurso * multiplicadorRecurso;
+  });
+
+  var lucroTotal = valorLiquidoTotal - custoTotalContrato;
+
+  document.getElementById("simRec-res-brutoTotal").textContent = fmtMoedaSim(valorBrutoTotal);
+  document.getElementById("simRec-res-liquidoTotal").textContent = fmtMoedaSim(valorLiquidoTotal);
+  document.getElementById("simRec-res-custoTotal").textContent = fmtMoedaSim(custoTotalContrato);
+  document.getElementById("simRec-res-lucroTotal").textContent = fmtMoedaSim(lucroTotal);
+
+  var elDataFim = document.getElementById("simRec-dataFimCalculada");
+  if (elDataFim) elDataFim.value = prazoIndeterminado ? "Indeterminado" : (pr.dataFim ? pr.dataFim.toLocaleDateString("pt-BR") : "-");
+
+  var titulo = prazoIndeterminado ? "TOTAL ANUAL (12 MESES, PROJEÇÃO)" : "TOTAL DO CONTRATO";
+  var sufixo = prazoIndeterminado ? " (Ano)" : " (Contrato)";
+  document.getElementById("simRec-tituloTotal").textContent = titulo;
+  document.getElementById("simRec-labelBrutoTotal").textContent = "Valor Bruto Total" + sufixo;
+  document.getElementById("simRec-labelLiquidoTotal").textContent = "Valor Líquido Total" + sufixo;
+  document.getElementById("simRec-labelCustoTotal").textContent = "Custo Total" + sufixo;
+  document.getElementById("simRec-labelLucroTotal").textContent = "Lucro Total" + sufixo;
+
+  atualizarDonutSimRec(markupMensal);
+}
+
+// Donut de margem — mesmo desenho do Simulador de Precificacao (tela_simulador.html:
+// atualizarDonutSim), sem a microtextura de autenticacao (essa e especifica do PDF/QR,
+// fora de escopo do V1 recorrente).
+function atualizarDonutSimRec(markup) {
+  var cor = markup < 30 ? "#e53e3e" : markup < 50 ? "#d69e2e" : "#38a169";
+  var pct = Math.min(Math.max(markup, 0), 100);
+  var lbl = document.getElementById("simRec-donutLabel");
+  if (lbl) { lbl.textContent = markup.toFixed(1)+"%"; lbl.style.color = cor; }
+  var canvas = document.getElementById("simRec-donutChart");
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var cx=100, cy=100, r=80, lw=28;
+  ctx.clearRect(0,0,200,200);
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,2*Math.PI);
+  ctx.strokeStyle="#e2e8f0"; ctx.lineWidth=lw; ctx.stroke();
+  if (pct>0) {
+    var ang0 = -Math.PI/2;
+    var ang1 = -Math.PI/2 + (2*Math.PI*pct/100);
+    ctx.beginPath();
+    ctx.arc(cx,cy,r,ang0,ang1);
+    ctx.strokeStyle=cor; ctx.lineWidth=lw; ctx.stroke();
+  }
+}
+
+function calcularCustoTotalSimRec() {
+  var total = 0;
+  var horasMensais = (simRecDados && simRecDados.horasMensaisPadrao) || 176;
+  var items = document.querySelectorAll(".simRec-recurso-item");
+  items.forEach(function(item) {
+    var idx = item.dataset.idx;
+    var qtd    = parseFloat(document.getElementById("simRec-qtd-"+idx).value) || 0;
+    var valorH = parseFloat(document.getElementById("simRec-valorH-"+idx).value) || 0;
+    var custo  = qtd * horasMensais * valorH;
+    var custoEl = document.getElementById("simRec-custoM-"+idx);
+    if (custoEl) custoEl.value = fmtMoedaSim(custo);
+    total += custo;
+  });
+  var el = document.getElementById("simRec-custoTotal");
+  if (el) el.textContent = fmtMoedaSim(total);
+  return total;
+}
+
+function adicionarRecursoSimRec() {
+  simRecRecursoIdx++;
+  var idx = simRecRecursoIdx;
+  var horasMensais = (simRecDados && simRecDados.horasMensaisPadrao) || 176;
+  var lista = document.getElementById("simRec-recursosLista");
+  var div = document.createElement("div");
+  div.className = "simRec-recurso-item";
+  div.dataset.idx = idx;
+  var dataInicioContrato = document.getElementById("simRec-dataInicio") ? document.getElementById("simRec-dataInicio").value : "";
+  div.innerHTML = [
+    "<div class=\"simRec-recurso-grid\">",
+    "  <div class=\"form-group campo-simRec-cargo\"><label>Cargo</label>",
+    "    <select id=\"simRec-cargo-"+idx+"\" onchange=\"preencherCustoHoraSimRec("+idx+")\">",
+    "      <option value=\"\">-- Cargo --</option>",
+    "    </select></div>",
+    "  <div class=\"form-group campo-simRec-qtd\"><label>Qtd.</label><input type=\"number\" id=\"simRec-qtd-"+idx+"\" value=\"1\" min=\"1\" step=\"1\" oninput=\"calcularMarkupSimRec()\"></div>",
+    "  <div class=\"form-group campo-simRec-horas\"><label>Horas/Mês</label><input type=\"text\" value=\""+horasMensais+"h\" readonly class=\"campo-calc\"></div>",
+    "  <input type=\"hidden\" id=\"simRec-valorH-"+idx+"\" value=\"0\">",
+    "  <div class=\"form-group campo-simRec-custo\"><label>Custo Mensal</label><input type=\"text\" id=\"simRec-custoM-"+idx+"\" value=\"R$ 0,00\" readonly class=\"campo-calc\"></div>",
+    "  <div class=\"form-group campo-simRec-data\"><label>Data Início (recurso)</label><input type=\"date\" id=\"simRec-dataInicioRec-"+idx+"\" value=\""+dataInicioContrato+"\" oninput=\"calcularMarkupSimRec()\"></div>",
+    "  <div class=\"form-group campo-simRec-contaHanna\" style=\"display:none\"><label>Nº Conta Hanna</label><input type=\"text\" id=\"simRec-contaHanna-"+idx+"\" placeholder=\"Nº Conta Hanna\"></div>",
+    "  <div class=\"form-group\"><button type=\"button\" class=\"icone-acao icone-excluir\" title=\"Remover recurso\" aria-label=\"Remover recurso\" onclick=\"removerRecursoSimRec(this)\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2\"/></svg></button></div>",
+    "</div>"
+  ].join("");
+  lista.appendChild(div);
+  var unidade = document.getElementById("simRec-unidadeDona") ? document.getElementById("simRec-unidadeDona").value : "";
+  var cargos = (simRecDados && simRecDados.cargos) ? simRecDados.cargos : [];
+  var cargosFiltrados = unidade ? cargos.filter(function(c){ return c.unidade === unidade; }) : cargos;
+  var sel = document.getElementById("simRec-cargo-"+idx);
+  if (sel && cargosFiltrados.length > 0) {
+    cargosFiltrados.forEach(function(c) {
+      if (!c || !c.cargo) return;
+      var o = document.createElement("option");
+      o.value = c.cargo;
+      o.textContent = c.cargo;
+      o.setAttribute("data-custo", c.custoHora || 0);
+      sel.appendChild(o);
+    });
+  }
+  _atualizarVisibilidadeContaHannaSimRec();
+  calcularMarkupSimRec();
+}
+
+// Excecao: cliente D0003U exige informar a Conta Hanna de cada recurso.
+// Mostra/esconde o campo em TODAS as linhas de recurso ja adicionadas,
+// conforme o Cod. Cliente atual do formulario.
+function _atualizarVisibilidadeContaHannaSimRec() {
+  var codCliente = document.getElementById("simRec-codCliente") ? document.getElementById("simRec-codCliente").value : "";
+  var clienteExige = (simRecDados && simRecDados.clienteExigeContaHanna) || "D0003U";
+  var precisa = String(codCliente || "").trim().toUpperCase() === String(clienteExige).toUpperCase();
+  document.querySelectorAll(".campo-simRec-contaHanna").forEach(function(el) {
+    el.style.display = precisa ? "" : "none";
+  });
+}
+
+function removerRecursoSimRec(btn) {
+  btn.closest(".simRec-recurso-item").remove();
+  calcularMarkupSimRec();
+}
+
+function filtrarCargosPorUnidadeSimRec() {
+  var unidade = document.getElementById("simRec-unidadeDona") ? document.getElementById("simRec-unidadeDona").value : "";
+  var cargos = (simRecDados && simRecDados.cargos) ? simRecDados.cargos : [];
+  var _diacriticosRe = new RegExp('[' + String.fromCharCode(0x0300) + '-' + String.fromCharCode(0x036f) + ']', 'g');
+  var _normU = function(s){return String(s==null?'':s).normalize('NFD').replace(_diacriticosRe,'').trim().toUpperCase();};
+  var cargosFiltrados = unidade ? cargos.filter(function(c){ return _normU(c.unidade)===_normU(unidade); }) : cargos;
+  document.querySelectorAll('[id^="simRec-cargo-"]').forEach(function(sel) {
+    var currentVal = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    cargosFiltrados.forEach(function(c) {
+      if (!c || !c.cargo) return;
+      var o = document.createElement("option");
+      o.value = c.cargo;
+      o.textContent = c.cargo;
+      o.setAttribute("data-custo", c.custoHora || 0);
+      if (c.cargo === currentVal) o.selected = true;
+      sel.appendChild(o);
+    });
+    if (currentVal && !cargosFiltrados.find(function(c){ return c.cargo === currentVal; })) {
+      var idx = sel.id.replace("simRec-cargo-","");
+      var vhEl = document.getElementById("simRec-valorH-"+idx);
+      if (vhEl) vhEl.value = 0;
+    }
+  });
+  calcularMarkupSimRec();
+}
+
+function preencherCustoHoraSimRec(idx) {
+  var sel = document.getElementById("simRec-cargo-"+idx);
+  if (!sel) return;
+  var selectedOpt = sel.options[sel.selectedIndex];
+  var custo = 0;
+  if (selectedOpt && selectedOpt.getAttribute("data-custo")) {
+    custo = parseFloat(selectedOpt.getAttribute("data-custo")) || 0;
+  } else if (sel.value && simRecDados && simRecDados.cargos) {
+    var cargo = simRecDados.cargos.find(function(c){ return c.cargo === sel.value; });
+    if (cargo) custo = parseFloat(cargo.custoHora) || 0;
+  }
+  var valorHEl = document.getElementById("simRec-valorH-"+idx);
+  if (valorHEl) valorHEl.value = custo;
+  calcularMarkupSimRec();
+}
+
+// === COLETAR / SALVAR ===
+function coletarDadosSimRec() {
+  var recursos = [];
+  document.querySelectorAll(".simRec-recurso-item").forEach(function(item) {
+    var idx = item.dataset.idx;
+    var dataInicioRecEl = document.getElementById("simRec-dataInicioRec-"+idx);
+    var contaHannaEl = document.getElementById("simRec-contaHanna-"+idx);
+    recursos.push({
+      cargo: document.getElementById("simRec-cargo-"+idx).value,
+      quantidade: document.getElementById("simRec-qtd-"+idx).value,
+      valorHora: document.getElementById("simRec-valorH-"+idx).value,
+      dataInicio: (dataInicioRecEl && dataInicioRecEl.value) || document.getElementById("simRec-dataInicio").value,
+      contaHanna: contaHannaEl ? contaHannaEl.value : ""
+    });
+  });
+  var cidadeEl = document.getElementById("simRec-empresaFaturamento");
+  var fator = null;
+  if (cidadeEl && cidadeEl.selectedOptions && cidadeEl.selectedOptions[0]) {
+    var f = parseFloat(cidadeEl.selectedOptions[0].getAttribute("data-fator"));
+    if (!isNaN(f)) fator = f;
+  }
+  var prazoIndeterminado = document.getElementById("simRec-prazoIndeterminado").checked;
+  return {
+    codCliente: document.getElementById("simRec-codCliente").value,
+    nomeCliente: document.getElementById("simRec-nomeCliente").value,
+    cnpjCliente: document.getElementById("simRec-cnpjCliente").value,
+    oportunidade: document.getElementById("simRec-oportunidade").value,
+    proposta: document.getElementById("simRec-proposta").value,
+    nomeProjeto: document.getElementById("simRec-nomeProjeto").value,
+    unidadeDona: document.getElementById("simRec-unidadeDona").value,
+    tipoContrato: document.getElementById("simRec-tipoContrato").value,
+    prazoIndeterminado: prazoIndeterminado,
+    duracaoMeses: prazoIndeterminado ? 0 : (parseInt(document.getElementById("simRec-duracaoMeses").value, 10) || 0),
+    dataInicio: document.getElementById("simRec-dataInicio").value,
+    tributacao: document.getElementById("simRec-tributacao").value,
+    valorVenda: _valorMoedaParaFloatSim(document.getElementById("simRec-valorVenda").value),
+    empresaFaturamento: document.getElementById("simRec-empresaFaturamento").value,
+    condicaoPagamento: 'Mensal',
+    custoMensal: calcularCustoTotalSimRec(),
+    fator: fator,
+    recursos: recursos,
+    camposExtras: _coletarCamposExtrasSimRec()
+  };
+}
+
+// Anel de progresso ao redor do botao Salvar - mesmo padrao visual do
+// Simulador de Precificacao (tela_simulador.html: _initProgressRing etc.),
+// so que mirado no botao do recorrente. Sem isso o botao so fica "cinza"
+// (opacity de :disabled) por alguns segundos sem nenhuma animacao visivel,
+// dando a impressao de que travou.
+function _ringElRec() { return document.getElementById('saveProgressRingRec'); }
+function _initProgressRingRec() {
+  var btn = document.getElementById('btnSalvarSimRec');
+  if (!btn) return null;
+  try { if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative'; } catch (e) {}
+  var ring = _ringElRec();
+  if (!ring) {
+    var R = 22, C = 2 * Math.PI * R;
+    var wrap = document.createElement('span');
+    wrap.id = 'saveProgressRingRec';
+    wrap.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:52px;height:52px;pointer-events:none;display:none;z-index:5;';
+    wrap.innerHTML = '<svg width="52" height="52" viewBox="0 0 52 52">' +
+      '<circle cx="26" cy="26" r="' + R + '" fill="none" stroke="rgba(0,0,0,0.12)" stroke-width="4"></circle>' +
+      '<circle id="saveProgressBarRec" cx="26" cy="26" r="' + R + '" fill="none" stroke="#2e7d32" stroke-width="4" stroke-linecap="round" ' +
+      'stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '" transform="rotate(-90 26 26)" style="transition:stroke-dashoffset .35s ease,stroke .25s ease;"></circle>' +
+      '</svg>';
+    btn.appendChild(wrap);
+    wrap._C = C;
+  }
+  return _ringElRec();
+}
+function _setProgressRec(pct, estado) {
+  var ring = _initProgressRingRec();
+  if (!ring) return;
+  ring.style.display = 'block';
+  var bar = document.getElementById('saveProgressBarRec');
+  if (!bar) return;
+  var C = ring._C || (2 * Math.PI * 22);
+  pct = Math.max(0, Math.min(100, pct));
+  bar.setAttribute('stroke-dashoffset', String(C * (1 - pct / 100)));
+  if (estado === 'erro') bar.setAttribute('stroke', '#c62828');
+  else if (estado === 'sucesso') bar.setAttribute('stroke', '#2e7d32');
+  else bar.setAttribute('stroke', '#1565c0');
+}
+function _hideProgressRec(delayMs) {
+  setTimeout(function () { var r = _ringElRec(); if (r) { r.style.display = 'none'; _setProgressRec(0, 'info'); } }, delayMs || 0);
+}
+
+function salvarSimulacaoRecorrenteUI() {
+  var btn = document.getElementById('btnSalvarSimRec');
+  if (btn && btn.disabled) return;
+  try {
+    var dados = coletarDadosSimRec();
+    btn.disabled = true;
+    btn.style.opacity = '0.6';
+    btn.style.cursor = 'not-allowed';
+    _setProgressRec(20, 'info');
+    Servidor.run
+      .withSuccessHandler(function(res) {
+        // Reabilita o botao assim que o SALVAMENTO termina (rapido) - nao
+        // espera o PDF (que pode levar varios segundos, sobretudo no
+        // ambiente local de teste). Sem isso o botao fica desabilitado por
+        // um bom tempo sem nenhum indicador claro de "carregando", dando a
+        // impressao de que travou/nao funcionou.
+        btn.disabled = false;
+        btn.style.opacity = '';
+        btn.style.cursor = '';
+        if (res && res.ok) {
+          simRecIdAtual = res.idSim;
+          _setProgressRec(60, 'info');
+          mostrarAlertaSimRec(res.mensagem + ' Gerando PDF em segundo plano...', 'info');
+          limparFormularioSimRec();
+          Servidor.run
+            .withSuccessHandler(function(resPdf) {
+              if (resPdf && resPdf.ok) {
+                if (resPdf.pdfBase64) _baixarPdfNoNavegador(resPdf.pdfBase64, resPdf.nomeArquivo);
+                _setProgressRec(100, 'sucesso');
+                _hideProgressRec(1600);
+                try { dispararFogosDeArtificio(); } catch (e) { console.error('[SAVE-REC] Erro ao exibir fogos de artificio:', e); }
+                mostrarAlertaSimRec('PDF da simulação ' + _exibirIdRec(res.idSim) + ' gerado com sucesso!', 'sucesso');
+              } else {
+                _setProgressRec(60, 'erro');
+                _hideProgressRec(2200);
+                mostrarAlertaSimRec('Simulação ' + _exibirIdRec(res.idSim) + ' foi salva, mas houve um erro ao gerar o PDF: ' + (resPdf ? resPdf.mensagem : 'desconhecido'), 'erro');
+              }
+            })
+            .withFailureHandler(function(ePdf) {
+              _setProgressRec(60, 'erro');
+              _hideProgressRec(2200);
+              mostrarAlertaSimRec('Simulação ' + _exibirIdRec(res.idSim) + ' foi salva, mas houve um erro ao gerar o PDF: ' + (ePdf && ePdf.message), 'erro');
+            })
+            .gerarPdfSimulacaoRecorrente(res.idSim);
+        } else {
+          _setProgressRec(20, 'erro');
+          _hideProgressRec(2200);
+          mostrarAlertaSimRec('Erro ao salvar: ' + (res ? res.mensagem : 'desconhecido'), 'erro');
+        }
+      })
+      .withFailureHandler(function(e) {
+        btn.disabled = false;
+        btn.style.opacity = '';
+        btn.style.cursor = '';
+        _setProgressRec(10, 'erro');
+        _hideProgressRec(2200);
+        mostrarAlertaSimRec('Erro ao salvar: ' + (e && e.message), 'erro');
+      })
+      .salvarSimulacaoRecorrente(dados);
+  } catch (e) {
+    btn.disabled = false;
+    mostrarAlertaSimRec('Erro ao salvar: ' + (e && e.message ? e.message : e), 'erro');
+  }
+}
+
+function limparFormularioSimRec() {
+  ['simRec-codCliente','simRec-nomeCliente','simRec-cnpjCliente','simRec-oportunidade','simRec-proposta','simRec-nomeProjeto',
+   'simRec-unidadeDona','simRec-tipoContrato','simRec-duracaoMeses','simRec-dataInicio','simRec-tributacao',
+   'simRec-valorVenda','simRec-empresaFaturamento'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('simRec-prazoIndeterminado').checked = false;
+  document.getElementById('simRec-duracaoMeses').disabled = false;
+  document.getElementById('simRec-recursosLista').innerHTML = '';
+  simRecRecursoIdx = 0;
+  simRecIdAtual = '';
+  document.getElementById('simRec-idGerado').textContent = '';
+  _atualizarVisibilidadeContaHannaSimRec();
+  _popularCamposExtrasSimRec({});
+  calcularMarkupSimRec();
+}
+
+// Carrega uma simulacao recorrente existente (Painel -> Editar) no formulario.
+// Ao salvar, o backend gera automaticamente uma nova versao (v2, v3...) do mesmo ID.
+function carregarSimulacaoRecorrenteParaEdicao(sim) {
+  if (!sim) return;
+  document.getElementById("simRec-recursosLista").innerHTML = "";
+  simRecRecursoIdx = 0;
+
+  document.getElementById("simRec-codCliente").value = sim.codCliente || "";
+  _atualizarVisibilidadeContaHannaSimRec();
+  document.getElementById("simRec-nomeCliente").value = sim.nomeCliente || sim.cliente || "";
+  document.getElementById("simRec-cnpjCliente").value = sim.cnpjCliente || "";
+  document.getElementById("simRec-oportunidade").value = sim.oportunidade || "";
+  document.getElementById("simRec-proposta").value = sim.proposta || "";
+  document.getElementById("simRec-nomeProjeto").value = sim.projeto || "";
+  document.getElementById("simRec-unidadeDona").value = sim.unidadeDona || "";
+  filtrarCargosPorUnidadeSimRec();
+  document.getElementById("simRec-tipoContrato").value = sim.tipoContrato || "";
+  document.getElementById("simRec-prazoIndeterminado").checked = !!sim.prazoIndeterminado;
+  document.getElementById("simRec-duracaoMeses").disabled = !!sim.prazoIndeterminado;
+  document.getElementById("simRec-duracaoMeses").value = sim.prazoIndeterminado ? "" : (sim.duracaoMeses || "");
+  document.getElementById("simRec-dataInicio").value = _dataParaInputSim(sim.dataInicio);
+  document.getElementById("simRec-tributacao").value = sim.tributacao || "";
+  var _valorMensalCarregado = sim.tributacao === "Bruto" ? (parseFloat(sim.valorMensalBruto)||0) : (parseFloat(sim.valorMensalLiquido)||0);
+  document.getElementById("simRec-valorVenda").value = _valorMensalCarregado ? ("R$ " + _valorMensalCarregado.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2})) : "";
+  document.getElementById("simRec-empresaFaturamento").value = sim.empresaFaturamento || "";
+
+  (sim.recursos || []).forEach(function(r) {
+    adicionarRecursoSimRec();
+    var idx = simRecRecursoIdx;
+    var elCargo = document.getElementById("simRec-cargo-"+idx);
+    if (elCargo) elCargo.value = r.cargo || "";
+    document.getElementById("simRec-qtd-"+idx).value = r.quantidade || 1;
+    document.getElementById("simRec-valorH-"+idx).value = r.valorHora || 0;
+    var elDataRec = document.getElementById("simRec-dataInicioRec-"+idx);
+    if (elDataRec) elDataRec.value = _dataParaInputSim(r.dataInicio) || document.getElementById("simRec-dataInicio").value;
+    var elContaHanna = document.getElementById("simRec-contaHanna-"+idx);
+    if (elContaHanna) elContaHanna.value = r.contaHanna || "";
+  });
+
+  calcularMarkupSimRec();
+
+  var idInfo = document.getElementById("simRec-idGerado");
+  if (idInfo) idInfo.textContent = "Editando " + _exibirIdRec(sim.protocolo || sim.id) + " — uma nova versão será gerada ao salvar.";
+  _popularCamposExtrasSimRec(sim.camposExtras || {});
+  mostrarAlertaSimRec("Simulação " + _exibirIdRec(sim.protocolo || sim.id) + " carregada para edição. Ajuste os campos e clique em Salvar para gerar uma nova versão.", "info");
+}
+
+// So para EXIBICAO: o ID/protocolo real do Simulador Recorrente comeca com
+// "REC-" (usado internamente pro roteamento do QR Code e pra nao colidir
+// com o ID do Simulador de Projeto - ver _exibirProtocoloRecorrente,
+// SimuladorRecorrente.js). Aqui so troca o texto mostrado pro usuario.
+function _exibirIdRec(id) {
+  return String(id || "").replace(/^REC-/, "ID-");
+}
+
+function mostrarAlertaSimRec(msg, tipo) {
+  var el = document.getElementById("alertaSimuladorRecorrente");
+  if (!el) return;
+  el.innerHTML = msg;
+  el.className = "alerta alerta-" + (tipo || "info");
+  el.style.display = "";
+  if (tipo === "sucesso") setTimeout(function(){ el.style.display = "none"; }, 5000);
+}
+
+// ── Cross-fill com o cadastro de Clientes (compartilhado com o Simulador de Precificação) ──
+var _simRecTimeoutAutoCodigo;
+var _simRecTimeoutAutoCliente;
+var _simRecSyncClienteEmAndamento = false;
+
+function lookupClienteCodigoSimRec(valorDigitado) {
+  clearTimeout(_simRecTimeoutAutoCodigo);
+  var cod = String(valorDigitado != null ? valorDigitado : document.getElementById('simRec-codCliente').value).trim();
+  if (!cod || cod.length < 2) return;
+  _simRecTimeoutAutoCodigo = setTimeout(function() {
+    Servidor.run
+      .withSuccessHandler(function(res) {
+        if (document.getElementById('simRec-codCliente').value.trim() !== cod) return;
+        if (res && res.ok && res.encontrado) _aplicarClienteSimRec(res.dados, true);
+      })
+      .withFailureHandler(function(e) { console.error('lookupClienteCodigoSimRec:', e); })
+      .buscarClientePorCodigo(cod);
+  }, 300);
+}
+
+function buscaAutocompleteClienteNomeSimRec(termo) {
+  clearTimeout(_simRecTimeoutAutoCliente);
+  var lista = document.getElementById('simRec-autocompleteListaCliente');
+  if (!termo || termo.length < 2) { lista.style.display = 'none'; return; }
+  _simRecTimeoutAutoCliente = setTimeout(function() {
+    Servidor.run
+      .withSuccessHandler(function(res) {
+        lista.innerHTML = '';
+        if (!res || !res.ok || !res.dados.length) { lista.style.display = 'none'; return; }
+        res.dados.forEach(function(item) {
+          var div = document.createElement('div');
+          div.className = 'autocomplete-item';
+          div.innerHTML = '<strong>' + item.codigoCliente + '</strong> — ' + item.razaoSocial;
+          div.onclick = function() { _aplicarClienteSimRec(item); lista.style.display = 'none'; };
+          lista.appendChild(div);
+        });
+        lista.style.display = 'block';
+      })
+      .withFailureHandler(function(e) { console.error('buscaAutocompleteClienteNomeSimRec:', e); })
+      .autocompleteClientesPorNome(termo);
+  }, 300);
+}
+
+function _aplicarClienteSimRec(c, manterCodigo) {
+  if (_simRecSyncClienteEmAndamento) return;
+  _simRecSyncClienteEmAndamento = true;
+  try {
+    if (!manterCodigo) document.getElementById('simRec-codCliente').value = c.codigoCliente || '';
+    document.getElementById('simRec-nomeCliente').value = c.razaoSocial || '';
+    document.getElementById('simRec-cnpjCliente').value = c.cnpj || '';
+    _atualizarVisibilidadeContaHannaSimRec();
+  } finally {
+    _simRecSyncClienteEmAndamento = false;
+  }
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('#simRec-nomeCliente') && !e.target.closest('#simRec-autocompleteListaCliente')) {
+    var lista = document.getElementById('simRec-autocompleteListaCliente');
+    if (lista) lista.style.display = 'none';
+  }
+});
+
+document.addEventListener('telaAtivada', function(e) {
+  if (e.detail && e.detail.tela === 7) inicializarSimuladorRecorrente();
+});
+</script>

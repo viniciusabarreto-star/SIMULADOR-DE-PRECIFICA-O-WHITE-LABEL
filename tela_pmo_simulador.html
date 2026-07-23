@@ -1,0 +1,533 @@
+<div id="aba-pmo-simulador">
+<style>
+  .acoes-dropdown { position: relative; display: inline-block; }
+  /* Sem margin-top aqui de proposito: um gap entre o botao e o menu cria
+     uma "area morta" onde o mouse sai do elemento em :hover ao se mover do
+     botao pro menu, fechando o menu antes do clique (bug classico de
+     dropdown por CSS puro). Colado (top:100%, sem margem) elimina o gap. */
+  .acoes-menu {
+    display: none; position: absolute; right: 0; top: 100%; z-index: 20;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 160px; padding: 4px;
+  }
+  /* Controlado por JS (classe "aberto"), nao mais por :hover puro: o botao
+     (32px) e bem mais estreito que o menu (160px+), entao um movimento mais
+     direto do mouse do botao ate um item do menu passa por fora da area de
+     hover dos dois e fecha o menu antes do clique - ver _acoesDropdownInit
+     mais abaixo, que da uma folga de alguns ms antes de fechar. */
+  .acoes-dropdown.aberto .acoes-menu { display: block; }
+  .acoes-menu button {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent; border: none;
+    padding: 8px 10px; font-size: 13px; border-radius: 5px; cursor: pointer; color: #2d3748;
+  }
+  .acoes-menu button svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .acoes-menu button:hover { background: #E8F5E9; color: #1B5E20; }
+
+  .pmo-acoes-secundarias { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+
+  /* ── OCR de verificação (substitui aprovar/reprovar) ── */
+  .ocr-painel { border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 14px; }
+  .ocr-painel h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .3px; color: #555; margin-bottom: 8px; }
+  .ocr-linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .ocr-linha .form-group { flex: 1 1 200px; margin: 0; }
+  .ocr-resultado { margin-top: 12px; padding: 12px 14px; border-radius: 8px; font-size: 13px; display: none; }
+  .ocr-resultado.ok { display: block; background: #c6f6d5; color: #276749; }
+  .ocr-resultado.suspeito { display: block; background: #fed7d7; color: #c53030; }
+  .ocr-resultado.info { display: block; background: #E8F5E9; color: #144A18; }
+  .ocr-resultado ul { margin: 8px 0 0 18px; }
+  .ocr-historico { margin-top: 12px; font-size: 12px; color: #718096; }
+  .ocr-historico table { width: 100%; border-collapse: collapse; }
+  .ocr-historico td, .ocr-historico th { padding: 4px 6px; border-bottom: 1px solid #edf2f7; text-align: left; }
+</style>
+<div id="alertaPMOSim" class="alerta" style="display:none"></div>
+
+<!-- SUB-CABECALHO -->
+<div class="psim-header">
+  <div class="psim-tabs">
+    <span class="psim-tab ativo">Simulações</span>
+  </div>
+  <div class="psim-actions-row">
+    <div class="psim-search-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="filtroPMOSimBusca" placeholder="Busca por ID, Cliente, Projeto ou Workflow..." oninput="carregarSimulacoesPMO()">
+    </div>
+    <div class="bb-filtro-wrap">
+      <button type="button" class="btn-icone-outline" id="btnFiltroPMOSim" title="Filtros avançados" onclick="toggleFiltroAvancadoPMOSim(event)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 4 21 4 14 12.5 14 19 10 21 10 12.5 3 4"/></svg>
+        <span class="filtro-icone-badge" id="badgeFiltroPMOSim"></span>
+      </button>
+      <div class="bb-filtro-panel" id="painelFiltroPMOSim">
+        <div class="bb-filtro-panel-titulo">Filtros avançados</div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="filtroPMOSimStatus" onchange="carregarSimulacoesPMO()">
+            <option value="TODOS">Todos os Status</option>
+            <option value="ATIVO">Ativo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tipo</label>
+          <select id="filtroPMOSimTipo" onchange="carregarSimulacoesPMO()">
+            <option value="TODOS">Todos os Tipos</option>
+            <option value="projeto">Projeto</option>
+            <option value="recorrente">Recorrente</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn-atualizar-psim" onclick="carregarSimulacoesPMO()">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Atualizar
+    </button>
+    <button type="button" class="btn-nova-simulacao" onclick="navegarAba(8)">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nova Simulação
+    </button>
+  </div>
+</div>
+
+    <!-- INDICADORES -->
+    <div class="psim-kpi-row" id="kpiGridPMOSim">
+      <div class="psim-kpi-pill psim-kpi-total">
+        <span class="psim-kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
+        <span class="psim-kpi-textos"><strong class="psim-kpi-valor" id="kpiSimTotal">0</strong><span class="psim-kpi-label">Total</span></span>
+      </div>
+      <div class="psim-kpi-pill psim-kpi-ativas">
+        <span class="psim-kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+        <span class="psim-kpi-textos"><strong class="psim-kpi-valor" id="kpiSimAtivas">0</strong><span class="psim-kpi-label">Ativas</span></span>
+      </div>
+      <div class="psim-kpi-pill psim-kpi-inativas">
+        <span class="psim-kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span>
+        <span class="psim-kpi-textos"><strong class="psim-kpi-valor" id="kpiSimInativas">0</strong><span class="psim-kpi-label">Inativas</span></span>
+      </div>
+    </div>
+
+<!-- LISTA -->
+<div id="loadingPMOSim" style="display:none;text-align:center;padding:20px">Carregando...</div>
+<div id="tabelaSimPMOWrap">
+  <div style="overflow-x:auto">
+  <table class="tabela-dados" id="tabelaSimPMO">
+    <thead><tr>
+      <th>Título</th><th>Cliente</th><th>Tipo</th><th>Autor</th><th>Workflow</th>
+      <th>Valor Bruto</th><th>Margem</th><th>Status</th><th>PDF</th><th>Ações</th>
+    </tr></thead>
+    <tbody id="tbodySimPMO"></tbody>
+  </table>
+  </div>
+  <div class="psim-rodape">
+    <div class="psim-paginacao">
+      <button type="button" id="btnPmoSimPagAnterior" onclick="pmoSimIrPagina(pmoSimPaginaAtual-1)" title="Página anterior">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <span>Página <strong id="pmoSimPaginaAtualLabel">1</strong> de <strong id="pmoSimPaginaTotalLabel">1</strong></span>
+      <button type="button" id="btnPmoSimPagProxima" onclick="pmoSimIrPagina(pmoSimPaginaAtual+1)" title="Próxima página">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALHE -->
+<div id="modalSimPMO" class="modal-overlay" style="display:none" onclick="fecharModalSimPMO(event)">
+  <div class="modal-box modal-grande" onclick="event.stopPropagation()">
+    <button class="modal-fechar" onclick="fecharModalSimPMO()">x</button>
+    <h2 id="modalSimTitulo">Detalhe da Simulação</h2>
+    <div id="modalSimConteudo"></div>
+    <div id="modalSimRodape" class="modal-rodape"></div>
+  </div>
+</div>
+</div>
+
+<script>
+// ── Estado da lista (paginação) ──────────────────────
+var pmoSimPaginaAtual = 1;
+var PMO_SIM_PAGE_SIZE = 10;
+var _pmoSimUltimaLista = [];
+
+function carregarSimulacoesPMO() {
+  document.getElementById("loadingPMOSim").style.display="";
+  document.getElementById("tabelaSimPMOWrap").style.display="none";
+  var filtros = {
+    status: document.getElementById("filtroPMOSimStatus").value,
+    tipo:   document.getElementById("filtroPMOSimTipo").value,
+    busca:  document.getElementById("filtroPMOSimBusca").value
+  };
+  _atualizarBadgeFiltroPMOSim();
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      document.getElementById("loadingPMOSim").style.display="none";
+      document.getElementById("tabelaSimPMOWrap").style.display="";
+      if (!res.ok) { mostrarAlertaPMOSim("Erro: "+res.mensagem,"erro"); return; }
+      _pmoSimUltimaLista = res.dados || [];
+      pmoSimPaginaAtual = 1;
+      _renderizarListaAtualPMOSim();
+    })
+    .withFailureHandler(function(e){
+      document.getElementById("loadingPMOSim").style.display="none";
+      mostrarAlertaPMOSim("Erro: "+e.message,"erro");
+    })
+    .listarSimulacoesPainel(filtros);
+}
+
+function _pmoSimDadosEscopo() {
+  return _pmoSimUltimaLista;
+}
+
+function _renderizarListaAtualPMOSim() {
+  var dados = _pmoSimDadosEscopo();
+  _atualizarIndicadoresPMO(dados);
+  var totalPaginas = Math.max(1, Math.ceil(dados.length / PMO_SIM_PAGE_SIZE));
+  if (pmoSimPaginaAtual > totalPaginas) pmoSimPaginaAtual = totalPaginas;
+  if (pmoSimPaginaAtual < 1) pmoSimPaginaAtual = 1;
+  var inicio = (pmoSimPaginaAtual - 1) * PMO_SIM_PAGE_SIZE;
+  renderizarTabelaSimPMO(dados.slice(inicio, inicio + PMO_SIM_PAGE_SIZE));
+  var elAtual = document.getElementById('pmoSimPaginaAtualLabel');
+  var elTotal = document.getElementById('pmoSimPaginaTotalLabel');
+  if (elAtual) elAtual.textContent = pmoSimPaginaAtual;
+  if (elTotal) elTotal.textContent = totalPaginas;
+  var btnAnt = document.getElementById('btnPmoSimPagAnterior');
+  var btnProx = document.getElementById('btnPmoSimPagProxima');
+  if (btnAnt) btnAnt.disabled = pmoSimPaginaAtual <= 1;
+  if (btnProx) btnProx.disabled = pmoSimPaginaAtual >= totalPaginas;
+}
+
+function pmoSimIrPagina(n) {
+  var totalPaginas = Math.max(1, Math.ceil(_pmoSimDadosEscopo().length / PMO_SIM_PAGE_SIZE));
+  if (n < 1 || n > totalPaginas) return;
+  pmoSimPaginaAtual = n;
+  _renderizarListaAtualPMOSim();
+}
+
+    function _atualizarIndicadoresPMO(dados){
+      dados=dados||[];
+      var total=dados.length, ativas=0, inativas=0;
+      dados.forEach(function(s){
+        if(s.ativo===true) ativas++; else inativas++;
+      });
+      function setv(id,v){var el=document.getElementById(id); if(el) el.textContent=v;}
+      setv('kpiSimTotal',total); setv('kpiSimAtivas',ativas); setv('kpiSimInativas',inativas);
+    }
+
+// ── Ajudantes visuais: iniciais/cor do avatar do Autor, classe da barra de Workflow ──
+function _iniciaisAutor(nomeOuEmail) {
+  var s = String(nomeOuEmail||'').trim();
+  if (!s) return '?';
+  var local = s.split('@')[0];
+  var partes = local.split(/[._-]+/).filter(function(p){ return p; });
+  if (partes.length === 0) return s.charAt(0).toUpperCase();
+  if (partes.length === 1) return partes[0].substring(0,2).toUpperCase();
+  return (partes[0].charAt(0) + partes[1].charAt(0)).toUpperCase();
+}
+function _corAvatarAutor(s) {
+  s = String(s||'');
+  var soma = 0;
+  for (var i=0;i<s.length;i++) soma += s.charCodeAt(i);
+  return 'psim-avatar-' + (soma % 6);
+}
+function _workflowClasse(estagio) {
+  var e = String(estagio||'').toUpperCase();
+  if (e.indexOf('APROVAD')>=0) return 'wf-ok';
+  if (e.indexOf('REPROV')>=0) return 'wf-erro';
+  if (e.indexOf('INATIV')>=0) return 'wf-neutro';
+  return 'wf-alerta';
+}
+
+// ── Filtros avançados (Status + Tipo) em um unico painel/icone ──
+function toggleFiltroAvancadoPMOSim(e) {
+  if (e) e.stopPropagation();
+  var painel = document.getElementById('painelFiltroPMOSim');
+  if (painel) painel.classList.toggle('aberto');
+}
+function _atualizarBadgeFiltroPMOSim() {
+  var status = document.getElementById('filtroPMOSimStatus').value;
+  var tipo = document.getElementById('filtroPMOSimTipo').value;
+  var ativo = (status !== 'TODOS') || (tipo !== 'TODOS');
+  var btn = document.getElementById('btnFiltroPMOSim');
+  var badge = document.getElementById('badgeFiltroPMOSim');
+  if (btn) btn.classList.toggle('filtro-ativo', ativo);
+  if (badge) badge.style.display = ativo ? 'block' : 'none';
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.bb-filtro-wrap')) {
+    var painel = document.getElementById('painelFiltroPMOSim');
+    if (painel) painel.classList.remove('aberto');
+  }
+});
+
+// Menu de Acoes (Visualizar/Editar) do Painel: delegado (as linhas da
+// tabela sao recriadas a cada carregamento) com uma folga de 250ms antes
+// de fechar ao sair do dropdown - sem isso, um movimento mais direto do
+// mouse do botao (32px) ate um item do menu (160px+, mais largo) passa por
+// fora da area de :hover dos dois e fecha o menu antes do clique.
+document.addEventListener('mouseover', function(e) {
+  var dropdown = e.target.closest('.acoes-dropdown');
+  if (!dropdown) return;
+  if (dropdown._fecharTimeout) { clearTimeout(dropdown._fecharTimeout); dropdown._fecharTimeout = null; }
+  dropdown.classList.add('aberto');
+});
+document.addEventListener('mouseout', function(e) {
+  var dropdown = e.target.closest('.acoes-dropdown');
+  if (!dropdown) return;
+  // Mouse foi pra outro elemento dentro do MESMO dropdown (botao <-> menu) - nao fecha.
+  if (e.relatedTarget && dropdown.contains(e.relatedTarget)) return;
+  dropdown._fecharTimeout = setTimeout(function () { dropdown.classList.remove('aberto'); }, 250);
+});
+
+function renderizarTabelaSimPMO(dados) {
+  var tbody = document.getElementById("tbodySimPMO");
+  tbody.innerHTML = "";
+  if (!dados || dados.length===0) {
+    tbody.innerHTML = "<tr><td colspan=\"10\" style=\"text-align:center\">Nenhuma simulação encontrada.</td></tr>";
+    return;
+  }
+  dados.forEach(function(s) {
+    // s.status fica gravado como "ATIVO" desde a criacao e nunca muda pra
+    // versoes antigas/substituidas (so o campo "ativo" muda quando uma nova
+    // versao e salva) - sem essa checagem, o badge mostrava "ATIVO" ate pra
+    // uma versao anterior, contradizendo o Workflow ao lado (que ja usa
+    // s.ativo corretamente via _workflowFromStatus).
+    var statusExibido = s.ativo === false ? "INATIVA" : s.status;
+    var badgeClasse = s.ativo === false ? "badge-neutro" :
+      s.status==="APROVADO" ? "badge-aprovado" : s.status==="REPROVADO" ? "badge-reprovado" :
+      (s.status==="EM ANALISE PMO"||s.status==="AJUSTE SOLICITADO") ? "badge-analise" :
+      s.status==="RASCUNHO" ? "badge-neutro" : "badge-ativo";
+    var wf = s.workflow || {estagio:'-', percentual:0};
+    var iniciais = _iniciaisAutor(s.criador);
+    var corAvatar = _corAvatarAutor(s.criador);
+    var docIconSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"16\" y1=\"13\" x2=\"8\" y2=\"13\"/><line x1=\"16\" y1=\"17\" x2=\"8\" y2=\"17\"/></svg>";
+    var pdfIconSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\"><path d=\"M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z\" fill=\"#fff\" stroke=\"#1B5E20\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" fill=\"none\" stroke=\"#1B5E20\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><rect x=\"2.3\" y=\"12.3\" width=\"15.4\" height=\"7.6\" rx=\"1.2\" fill=\"#1B5E20\"/><text x=\"10\" y=\"18.1\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"6\" font-weight=\"800\" fill=\"#fff\" text-anchor=\"middle\" letter-spacing=\"0.2\">PDF</text></svg>";
+    var tr = document.createElement("tr");
+    tr.innerHTML = [
+      "<td><div class=\"psim-titulo-cell\">",
+        "<svg class=\"psim-doc-icon "+(s.ativo?"doc-ok":"doc-inativo")+"\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"16\" y1=\"13\" x2=\"8\" y2=\"13\"/><line x1=\"16\" y1=\"17\" x2=\"8\" y2=\"17\"/></svg>",
+        "<div class=\"psim-titulo-textos\"><strong>"+_escHtml(s.projeto)+"</strong><span>"+_escHtml(_exibirIdPainelPMOSim(s))+"</span></div>",
+      "</div></td>",
+      "<td>"+_escHtml(s.cliente)+"</td>",
+      "<td><span class=\"badge "+(s.tipo==='recorrente'?'badge-recorrente':'badge-projeto')+"\">"+(s.tipo==='recorrente'?'Recorrente':'Projeto')+"</span></td>",
+      "<td><div class=\"psim-autor-cell\"><span class=\"psim-avatar "+corAvatar+"\">"+iniciais+"</span><div class=\"psim-autor-textos\"><span>"+_escHtml(s.criador)+"</span></div></div></td>",
+      "<td><div class=\"psim-workflow-cell\"><span class=\"psim-workflow-label\">"+_escHtml(wf.estagio)+"</span><div class=\"psim-workflow-track\"><div class=\"psim-workflow-fill "+_workflowClasse(wf.estagio)+"\" style=\"width:"+(wf.percentual||0)+"%\"></div></div></div></td>",
+      "<td><div class=\"psim-valor-cell\"><strong>"+fmtMoedaPMOSim(s.valorBruto)+"</strong><span>"+(s.dataCriacao?new Date(s.dataCriacao).toLocaleDateString("pt-BR"):"-")+"</span></div></td>",
+      "<td>"+(parseFloat(s.markup)||0).toFixed(1)+"%</td>",
+      "<td><span class=\"badge "+badgeClasse+"\">"+_escHtml(statusExibido)+"</span></td>",
+      "<td>"+(s.linkPdf?("<a class=\"psim-icon-btn\" href=\""+s.linkPdf+"\" target=\"_blank\" title=\"Abrir PDF\""+(s.ativo?"":" style=\"opacity:.5;pointer-events:none;\"")+">"+pdfIconSvg+"</a>"):("<span class=\"psim-icon-btn psim-disabled\" title=\"Sem PDF\">"+pdfIconSvg+"</span>"))+"</td>",
+      "<td><div class=\"acoes-dropdown\"><button class=\"psim-icon-btn\" aria-label=\"Ações\" title=\"Ações\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><circle cx=\"12\" cy=\"5\" r=\"1.6\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\"/><circle cx=\"12\" cy=\"19\" r=\"1.6\"/></svg></button>" +
+        "<div class=\"acoes-menu\">" +
+          "<button onclick=\"visualizarSim('"+s.id+"','"+(s.tipo||'projeto')+"')\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>Visualizar</button>" +
+          "<button onclick=\"editarSim('"+s.id+"','"+(s.tipo||'projeto')+"')\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z\"/></svg>Editar</button>" +
+        "</div></div></td>"
+    ].join("");
+    tbody.appendChild(tr);
+  });
+}
+
+function visualizarSim(idSim, tipo) {
+  document.getElementById("modalSimConteudo").innerHTML = "<p>Carregando...</p>";
+  document.getElementById("modalSimRodape").innerHTML = "";
+  document.getElementById("modalSimPMO").style.display = "";
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { document.getElementById("modalSimConteudo").innerHTML="<p>Erro: "+res.mensagem+"</p>"; return; }
+      renderizarVisualizacaoSim(res.html, res.simulacao);
+    })
+    .withFailureHandler(function(e) {
+      document.getElementById("modalSimConteudo").innerHTML = "<p>Erro: "+e.message+"</p>";
+    })
+    [tipo === 'recorrente' ? 'renderizarVisualizacaoSimulacaoRecorrente' : 'renderizarVisualizacaoSimulacao'](idSim);
+}
+
+// Editar: carrega a simulacao no simulador certo (aba 5 = Precificacao,
+// aba 7 = Servicos Recorrentes) para edicao. Ao salvar la, uma nova versao
+// (v2, v3, ...) do mesmo ID e gerada automaticamente.
+function editarSim(idSim, tipo) {
+  mostrarAlertaPMOSim("Carregando simulação para edição...", "info");
+  if (tipo === 'recorrente') {
+    Servidor.run
+      .withSuccessHandler(function(res) {
+        if (!res.ok) { mostrarAlertaPMOSim("Erro: "+res.mensagem, "erro"); return; }
+        navegarAba(7);
+        setTimeout(function() {
+          if (typeof carregarSimulacaoRecorrenteParaEdicao === "function") carregarSimulacaoRecorrenteParaEdicao(res.simulacao);
+        }, 150);
+      })
+      .withFailureHandler(function(e) { mostrarAlertaPMOSim("Erro: "+e.message, "erro"); })
+      .getDetalheSimulacaoRecorrenteParaEdicao(idSim);
+    return;
+  }
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      if (!res.ok) { mostrarAlertaPMOSim("Erro: "+res.mensagem, "erro"); return; }
+      navegarAba(5);
+      setTimeout(function() {
+        if (typeof carregarSimulacaoParaEdicao === "function") carregarSimulacaoParaEdicao(res.simulacao);
+      }, 150);
+    })
+    .withFailureHandler(function(e) { mostrarAlertaPMOSim("Erro: "+e.message, "erro"); })
+    .getDetalheSimulacaoParaEdicao(idSim);
+}
+
+// Visualizacao identica ao template do PDF (mesmo HTML de pdf_simulador.html, via iframe).
+function renderizarVisualizacaoSim(html, sim) {
+  document.getElementById("modalSimTitulo").textContent = "Simulação: " + sim.projeto;
+  document.getElementById("modalSimConteudo").innerHTML =
+    "<iframe id=\"ifrVisualizacaoSim\" style=\"width:100%;height:70vh;border:1px solid #E0E0E0;border-radius:8px;background:#fff\" title=\"Prévia da precificação\"></iframe>";
+  document.getElementById("ifrVisualizacaoSim").srcdoc = html;
+
+  var rodape = document.getElementById("modalSimRodape");
+  var ehRecorrente = sim.tipo === 'recorrente';
+  rodape.innerHTML = [
+    "<div class=\"pmo-acoes\">",
+    "<div class=\"pmo-acoes-secundarias\">",
+    "<button class=\"btn-pdf-sim\" onclick=\"gerarPdfSimPMO('"+sim.id+"','"+(sim.tipo||'projeto')+"')\" >GERAR PDF</button>",
+    "</div>",
+    ehRecorrente ? "" : [
+      "<div class=\"ocr-painel\">",
+        "<h4>Verificar Autenticidade (OCR)</h4>",
+        "<p style=\"font-size:12px;color:#666;margin:0 0 10px;\">Suba o PDF que você recebeu para conferir se a precificação bate com o que foi originalmente salvo.</p>",
+        "<div class=\"ocr-linha\">",
+          "<div class=\"form-group\"><label>Analista</label><select id=\"ocr-analista\"><option value=\"\">— Selecione —</option></select></div>",
+          "<div class=\"form-group\"><label>Arquivo (PDF)</label><input type=\"file\" id=\"ocr-arquivo\" accept=\"application/pdf\"></div>",
+          "<button class=\"btn btn-primary\" onclick=\"executarVerificacaoOcr('"+sim.id+"')\">Verificar</button>",
+        "</div>",
+        "<div id=\"ocr-resultado\" class=\"ocr-resultado\"></div>",
+        "<div id=\"ocr-historico\" class=\"ocr-historico\"></div>",
+      "</div>"
+    ].join(""),
+    "</div>"
+  ].join("");
+  if (!ehRecorrente) { _carregarAnalistasOcr(); _carregarHistoricoOcr(sim.id); }
+}
+
+function _escHtml(s){ s = String(s==null?"":s); return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// So para EXIBICAO na coluna Titulo: o ID real do Simulador Recorrente
+// comeca com "REC-" (usado internamente pro roteamento do QR Code e pra
+// nao colidir com o ID do Simulador de Projeto). Aqui so troca o texto
+// mostrado, sem tocar em s.id (ainda usado nos onclick de Visualizar/Editar).
+function _exibirIdPainelPMOSim(s) {
+  var texto = s.protocolo || s.id;
+  return s.tipo === "recorrente" ? String(texto || "").replace(/^REC-/, "ID-") : texto;
+}
+
+// ── OCR de verificação (substitui aprovar/reprovar do sistema anterior) ──
+function _carregarAnalistasOcr() {
+  var sel = document.getElementById("ocr-analista");
+  if (!sel) return;
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      ((res && res.dados) || []).forEach(function(u) {
+        var o = document.createElement("option");
+        o.value = u.nome; o.textContent = u.nome;
+        sel.appendChild(o);
+      });
+    })
+    .getUsuariosSimples();
+}
+
+function _lerArquivoComoBase64(file, callback) {
+  var reader = new FileReader();
+  reader.onload = function(e) { callback(e.target.result); };
+  reader.onerror = function() { callback(null); };
+  reader.readAsDataURL(file);
+}
+
+function executarVerificacaoOcr(idSim) {
+  var analista = document.getElementById("ocr-analista").value;
+  var arquivoInput = document.getElementById("ocr-arquivo");
+  var arquivo = arquivoInput && arquivoInput.files && arquivoInput.files[0];
+  var resDiv = document.getElementById("ocr-resultado");
+  if (!analista) { mostrarAlertaPMOSim("Selecione o analista responsável.", "aviso"); return; }
+  if (!arquivo) { mostrarAlertaPMOSim("Selecione o arquivo PDF para verificar.", "aviso"); return; }
+
+  resDiv.className = "ocr-resultado info";
+  resDiv.style.display = "block";
+  resDiv.textContent = "Verificando...";
+
+  _lerArquivoComoBase64(arquivo, function(base64) {
+    if (!base64) { resDiv.className = "ocr-resultado suspeito"; resDiv.textContent = "Não foi possível ler o arquivo selecionado."; return; }
+    Servidor.run
+      .withSuccessHandler(function(res) {
+        if (!res || !res.ok) {
+          resDiv.className = "ocr-resultado suspeito";
+          resDiv.textContent = "Erro: " + ((res && res.mensagem) || "falha desconhecida");
+          return;
+        }
+        var classe = res.resultado === "OK" ? "ok" : (res.resultado === "SUSPEITO" ? "suspeito" : "info");
+        var html = "<strong>" + _escHtml(res.mensagem) + "</strong>";
+        if (res.divergencias && res.divergencias.length) {
+          html += "<ul>" + res.divergencias.map(function(d){ return "<li>" + _escHtml(d) + "</li>"; }).join("") + "</ul>";
+        }
+        resDiv.className = "ocr-resultado " + classe;
+        resDiv.innerHTML = html;
+        _carregarHistoricoOcr(idSim);
+      })
+      .withFailureHandler(function(e) {
+        resDiv.className = "ocr-resultado suspeito";
+        resDiv.textContent = "Erro: " + e.message;
+      })
+      .verificarPrecificacaoOcr(idSim, base64, arquivo.name, analista);
+  });
+}
+
+function _carregarHistoricoOcr(idSim) {
+  var cont = document.getElementById("ocr-historico");
+  if (!cont) return;
+  Servidor.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.ok || !res.dados || !res.dados.length) { cont.innerHTML = ""; return; }
+      var linhas = res.dados.map(function(a) {
+        return "<tr><td>" + (a.dataHora ? new Date(a.dataHora).toLocaleString("pt-BR") : "-") + "</td>" +
+          "<td>" + _escHtml(a.analista) + "</td><td>" + _escHtml(a.arquivo) + "</td><td>" + _escHtml(a.resultado) + "</td></tr>";
+      }).join("");
+      cont.innerHTML = "<table><thead><tr><th>Quando</th><th>Analista</th><th>Arquivo</th><th>Resultado</th></tr></thead><tbody>" + linhas + "</tbody></table>";
+    })
+    .withFailureHandler(function() { cont.innerHTML = ""; })
+    .listarAuditoriaOcr(idSim);
+}
+
+function gerarPdfSimPMO(idSim, tipo) {
+  mostrarAlertaPMOSim("Gerando PDF...","info");
+  Servidor.run
+    .withSuccessHandler(function(res){
+      if (!res || !res.ok) { mostrarAlertaPMOSim("Erro: "+(res?res.mensagem:"desconhecido"), "erro"); return; }
+      // _baixarPdfNoNavegador (definida em tela_simulador.html, compartilhada
+      // na mesma pagina): mesmo download direto usado ao salvar uma
+      // simulacao nova - antes esse botao so mostrava um link pro arquivo
+      // no Drive, sem baixar nada pro usuario.
+      if (res.pdfBase64) _baixarPdfNoNavegador(res.pdfBase64, res.nomeArquivo);
+      mostrarAlertaPMOSim("PDF gerado! <a href=\""+res.url+"\" target=\"_blank\">Abrir no Drive</a>", "sucesso");
+    })
+    .withFailureHandler(function(e){
+      mostrarAlertaPMOSim("Erro ao gerar PDF: "+(e && e.message), "erro");
+    })
+    [tipo === 'recorrente' ? 'gerarPdfSimulacaoRecorrente' : 'gerarPdfSimulacao'](idSim);
+}
+
+function fecharModalSimPMO(e) {
+  if (!e || e.target===document.getElementById("modalSimPMO")) {
+    document.getElementById("modalSimPMO").style.display="none";
+  }
+}
+
+function fmtMoedaPMOSim(v) {
+  return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(v||0);
+}
+
+function mostrarAlertaPMOSim(msg, tipo) {
+  var el=document.getElementById("alertaPMOSim");
+  if(!el) return;
+  el.innerHTML=msg;
+  el.className="alerta alerta-"+(tipo||"info");
+  el.style.display="";
+  if(tipo==="sucesso") setTimeout(function(){el.style.display="none";},5000);
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  if(document.getElementById("aba-pmo-simulador")) carregarSimulacoesPMO();
+});
+  // Recarrega ao ativar a aba PMO - Simulações (navegação por aba)
+  document.addEventListener('telaAtivada', function(e) {
+    if (e.detail && e.detail.tela === 6 && document.getElementById('aba-pmo-simulador')) {
+      carregarSimulacoesPMO();
+    }
+  });
+</script>

@@ -1,0 +1,19 @@
+# Dependencias e artefatos locais
+node_modules/
+*.log
+local-server/.properties.json
+local-server/dados-teste.xlsx
+local-server/*.tmp
+
+# PDFs gerados localmente pelo Simulador (harness local-server)
+Precificacoes/
+
+# Binarios/dados reais fora do versionamento
+*.xlsx
+*.pdf
+
+# Config do clasp (contem o Script ID — cada dev/ambiente tem o seu)
+.clasp.json
+
+# Estado interno do Claude Code (nao e parte do projeto)
+.claude/
